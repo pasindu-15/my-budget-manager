@@ -2,7 +2,7 @@ import { monthIdOf } from '../domain/monthId';
 import type { Expense } from '../domain/types';
 import { db } from './db';
 import { CategoryNotInMonthError, InvalidAmountError } from './errors';
-import { ensureMonth } from './months';
+import { ensureMonth, linesFor } from './months';
 
 export interface ExpenseInput {
   date: string;
@@ -15,11 +15,12 @@ export interface ExpenseInput {
 async function validate(input: ExpenseInput) {
   if (!Number.isInteger(input.amount) || input.amount <= 0) throw new InvalidAmountError();
   const monthId = monthIdOf(input.date);
-  await ensureMonth(monthId);
-  if (!(await db.monthLines.get(`${monthId}:${input.categoryId}`))) {
+  // Check before creating, so a blocked save leaves no empty month behind.
+  if (!(await linesFor(monthId)).some((l) => l.categoryId === input.categoryId)) {
     const cat = await db.categories.get(input.categoryId);
     throw new CategoryNotInMonthError(cat?.name ?? 'This category', monthId);
   }
+  await ensureMonth(monthId);
   return monthId;
 }
 

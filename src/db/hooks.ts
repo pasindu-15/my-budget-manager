@@ -1,15 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect } from 'react';
 import type { Expense, MonthId } from '../domain/types';
 import { db, DEFAULT_META } from './db';
-import { ensureMonth, loadMonthView } from './months';
+import { previewMonthView } from './months';
 
-/** The month's view, creating the month on first visit. */
+/** The month's view; an unsaved month shows a preview and is not created by looking at it. */
 export function useMonthView(monthId: MonthId) {
-  useEffect(() => {
-    void ensureMonth(monthId);
-  }, [monthId]);
-  return useLiveQuery(() => loadMonthView(monthId), [monthId]);
+  return useLiveQuery(() => previewMonthView(monthId), [monthId]);
 }
 
 export type ExpenseRow = Expense & { categoryName: string };

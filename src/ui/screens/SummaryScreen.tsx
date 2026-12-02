@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Fragment } from 'react';
-import { loadMonthView } from '../../db/months';
+import { loadMonthView, previewMonthView } from '../../db/months';
 import { compareMonths } from '../../domain/calc';
 import { formatLKR } from '../../domain/format';
-import { monthName, prevMonthId } from '../../domain/monthId';
+import { monthIdOf, monthName, prevMonthId, todayISO } from '../../domain/monthId';
 import type { MonthId } from '../../domain/types';
 import { MonthNav } from '../components/MonthNav';
 import { ProgressBar } from '../components/ProgressBar';
@@ -13,7 +13,12 @@ const arrow = (d: number) => (d > 0 ? '▲' : '▼');
 
 export function SummaryScreen({ monthId, onChangeMonth }: { monthId: MonthId; onChangeMonth(m: MonthId): void }) {
   const data = useLiveQuery(async () => {
-    const [view, previous] = await Promise.all([loadMonthView(monthId), loadMonthView(prevMonthId(monthId))]);
+    // The current or a future month previews its budget; an unsaved past month shows nothing.
+    const current = monthId >= monthIdOf(todayISO());
+    const [view, previous] = await Promise.all([
+      current ? previewMonthView(monthId) : loadMonthView(monthId),
+      loadMonthView(prevMonthId(monthId)),
+    ]);
     return { view, previous };
   }, [monthId]);
 

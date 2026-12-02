@@ -3,8 +3,9 @@ import { updateMeta } from '../../db/db';
 import { seedDefaults } from '../../db/months';
 import { monthIdOf, monthLabel, todayISO } from '../../domain/monthId';
 import type { MonthId } from '../../domain/types';
+import { BackupFormatError, BackupVersionError, restoreBackup } from '../../io/backup';
 import { importParsed, monthIdFromFilename, parseBudgetWorkbook } from '../../io/importWorkbook';
-import { readAsArrayBuffer } from '../../io/readFile';
+import { readAsArrayBuffer, readAsText } from '../../io/readFile';
 
 const isStandalone = () =>
   typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
@@ -30,6 +31,21 @@ export function FirstLaunch({ onImported }: { onImported?(monthId: MonthId): voi
     }
   }
 
+  async function restore(f: File | undefined) {
+    if (!f) return;
+    setBusy(true);
+    setStatus(undefined);
+    try {
+      await restoreBackup(await readAsText(f));
+      setStatus({ ok: true, text: 'Backup restored.' });
+    } catch (e) {
+      const known = e instanceof BackupFormatError || e instanceof BackupVersionError;
+      setStatus({ ok: false, text: known ? (e as Error).message : "This isn't a valid backup file." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function pick(f: File | undefined) {
     if (!f) return;
     const fromName = monthIdFromFilename(f.name);
@@ -40,7 +56,7 @@ export function FirstLaunch({ onImported }: { onImported?(monthId: MonthId): voi
   return (
     <main className="welcome">
       <h1>My Budget</h1>
-      <p>Bring in your budget workbook to start with your own categories, limits and expenses.</p>
+      <p>Bring in your budget workbook to start with your own categories, limits and expenses. Moving to a new phone? Restore your backup instead.</p>
 
       <label className="btn btn--primary btn--block file-btn">
         Import my Excel file
@@ -63,6 +79,11 @@ export function FirstLaunch({ onImported }: { onImported?(monthId: MonthId): voi
           {status.warnings?.map((w) => <p key={w} className="muted notice">{w}</p>)}
         </div>
       )}
+
+      <label className="btn btn--block file-btn">
+        Restore from backup
+        <input type="file" accept=".json,application/json" aria-label="Restore from backup" disabled={busy} onChange={(e) => void restore(e.target.files?.[0])} />
+      </label>
 
       <button
         type="button"

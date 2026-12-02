@@ -1,12 +1,17 @@
 import { updateMeta } from '../db/db';
 import { backupFileName, createBackup } from '../io/backup';
-import { shareOrDownload } from '../io/share';
 
-/** Shares a backup file and records the time unless the person cancelled. */
-export async function backupNow(): Promise<'shared' | 'downloaded' | 'cancelled'> {
+export interface PreparedFile {
+  kind: 'export' | 'backup';
+  blob: Blob;
+  filename: string;
+}
+
+export async function prepareBackup(): Promise<PreparedFile> {
   const backup = await createBackup();
-  const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
-  const outcome = await shareOrDownload(blob, backupFileName());
-  if (outcome !== 'cancelled') await updateMeta({ lastBackupAt: Date.now() });
-  return outcome;
+  return { kind: 'backup', blob: new Blob([JSON.stringify(backup)], { type: 'application/json' }), filename: backupFileName() };
+}
+
+export async function recordBackup(): Promise<void> {
+  await updateMeta({ lastBackupAt: Date.now() });
 }

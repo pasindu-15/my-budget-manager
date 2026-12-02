@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMeta } from './db/hooks';
 import { monthIdOf, todayISO } from './domain/monthId';
 import type { Expense, MonthId } from './domain/types';
@@ -29,6 +29,23 @@ export default function App() {
   const clearToast = useCallback(() => setToast(null), []);
   const [showMore, setShowMore] = useState(false);
 
+  // iOS resumes Home Screen apps from memory: if we were showing the then-current
+  // month and the calendar month has changed, follow it so new expenses land correctly.
+  const currentMonth = useRef(monthId);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = monthIdOf(todayISO());
+      const was = currentMonth.current;
+      if (now === was) return;
+      currentMonth.current = now;
+      setMonthId((shown) => (shown === was ? now : shown));
+      setYear((y) => (y === Number(was.slice(0, 4)) ? Number(now.slice(0, 4)) : y));
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
   if (!meta) return null;
   if (!meta.onboarded) {
     return (
@@ -50,7 +67,7 @@ export default function App() {
       {tab === 'month' && !showExpenses && (
         <>
           <MonthNav monthId={monthId} onChange={setMonthId} />
-          <BackupBanner />
+          <BackupBanner onBackup={() => setShowMore(true)} />
           <MonthScreen monthId={monthId} onAdd={(categoryId) => setSheet({ categoryId })} onShowExpenses={() => setShowExpenses(true)} />
         </>
       )}

@@ -2,6 +2,7 @@ import { nextMonthId } from '../domain/monthId';
 import type { CategoryKind, MonthId } from '../domain/types';
 import { db } from './db';
 import { DuplicateNameError, InvalidAmountError } from './errors';
+import { ensureMonth } from './months';
 
 const norm = (s: string) => s.trim().toLowerCase();
 const lineId = (monthId: MonthId, categoryId: string) => `${monthId}:${categoryId}`;
@@ -20,6 +21,7 @@ async function namesInMonth(monthId: MonthId): Promise<Map<string, string>> {
 export async function addCategory(monthId: MonthId, input: { name: string; kind: CategoryKind; limit: number }): Promise<string> {
   const name = input.name.trim();
   checkLimit(input.limit);
+  await ensureMonth(monthId);
   return db.transaction('rw', tables(), async () => {
     if (!name || (await namesInMonth(monthId)).has(norm(name))) throw new DuplicateNameError(name);
     const id = crypto.randomUUID();
@@ -49,6 +51,7 @@ export async function renameCategory(categoryId: string, name: string): Promise<
 
 export async function setLimit(monthId: MonthId, categoryId: string, limit: number): Promise<void> {
   checkLimit(limit);
+  await ensureMonth(monthId);
   await db.monthLines.update(lineId(monthId, categoryId), { limit });
 }
 
@@ -56,6 +59,7 @@ export type DeleteOutcome = 'removed-now' | 'removed-from-next-month';
 
 /** FR-8: never touches earlier months. */
 export async function deleteCategory(monthId: MonthId, categoryId: string): Promise<DeleteOutcome> {
+  await ensureMonth(monthId);
   return db.transaction('rw', tables(), async () => {
     const hasExpenses = async (m: MonthId) =>
       (await db.expenses.where('monthId').equals(m).filter((e) => e.categoryId === categoryId).count()) > 0;
@@ -78,6 +82,7 @@ export async function deleteCategory(monthId: MonthId, categoryId: string): Prom
 }
 
 export async function moveCategory(monthId: MonthId, categoryId: string, dir: 'up' | 'down'): Promise<void> {
+  await ensureMonth(monthId);
   await db.transaction('rw', [db.monthLines, db.categories], async () => {
     const lines = await db.monthLines.where('monthId').equals(monthId).toArray();
     const cats = await db.categories.bulkGet(lines.map((l) => l.categoryId));
