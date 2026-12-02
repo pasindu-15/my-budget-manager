@@ -5,6 +5,7 @@ import { MonthNav } from './ui/components/MonthNav';
 import { TabBar, type Tab } from './ui/components/TabBar';
 import { UndoToast } from './ui/components/UndoToast';
 import { AddExpenseSheet } from './ui/screens/AddExpenseSheet';
+import { ExpenseListScreen } from './ui/screens/ExpenseListScreen';
 import { MonthScreen } from './ui/screens/MonthScreen';
 
 type Sheet = { categoryId?: string; expense?: Expense } | null;
@@ -15,20 +16,24 @@ export default function App() {
   const [monthId, setMonthId] = useState<MonthId>(() => monthIdOf(todayISO()));
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<Toast>(null);
+  const [showExpenses, setShowExpenses] = useState(false);
   const clearToast = useCallback(() => setToast(null), []);
 
   return (
     <div className="app">
       <h1 className="sr-only">My Budget</h1>
-      {tab === 'month' && (
+      {tab === 'month' && showExpenses && (
+        <ExpenseListScreen monthId={monthId} onBack={() => setShowExpenses(false)} onEdit={(expense) => setSheet({ expense })} />
+      )}
+      {tab === 'month' && !showExpenses && (
         <>
           <MonthNav monthId={monthId} onChange={setMonthId} />
-          <MonthScreen monthId={monthId} onAdd={(categoryId) => setSheet({ categoryId })} onShowExpenses={() => {}} />
+          <MonthScreen monthId={monthId} onAdd={(categoryId) => setSheet({ categoryId })} onShowExpenses={() => setShowExpenses(true)} />
         </>
       )}
 
       <button type="button" className="fab" onClick={() => setSheet({})}>+ Add expense</button>
-      <TabBar tab={tab} onChange={setTab} />
+      <TabBar tab={tab} onChange={(t) => { setTab(t); setShowExpenses(false); }} />
 
       {sheet && (
         <AddExpenseSheet
