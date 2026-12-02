@@ -1,13 +1,17 @@
 import { useCallback, useState } from 'react';
+import { useMeta } from './db/hooks';
 import { monthIdOf, todayISO } from './domain/monthId';
 import type { Expense, MonthId } from './domain/types';
+import { BackupBanner } from './ui/components/BackupBanner';
 import { MonthNav } from './ui/components/MonthNav';
 import { TabBar, type Tab } from './ui/components/TabBar';
 import { UndoToast } from './ui/components/UndoToast';
 import { AddExpenseSheet } from './ui/screens/AddExpenseSheet';
 import { ExpenseListScreen } from './ui/screens/ExpenseListScreen';
+import { FirstLaunch } from './ui/screens/FirstLaunch';
 import { ManageScreen } from './ui/screens/ManageScreen';
 import { MonthScreen } from './ui/screens/MonthScreen';
+import { MoreScreen } from './ui/screens/MoreScreen';
 import { SummaryScreen } from './ui/screens/SummaryScreen';
 import { YearScreen } from './ui/screens/YearScreen';
 
@@ -15,6 +19,7 @@ type Sheet = { categoryId?: string; expense?: Expense } | null;
 type Toast = { message: string; undo: () => Promise<void> } | null;
 
 export default function App() {
+  const meta = useMeta();
   const [tab, setTab] = useState<Tab>('month');
   const [monthId, setMonthId] = useState<MonthId>(() => monthIdOf(todayISO()));
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -22,16 +27,30 @@ export default function App() {
   const [showExpenses, setShowExpenses] = useState(false);
   const [year, setYear] = useState(() => Number(monthId.slice(0, 4)));
   const clearToast = useCallback(() => setToast(null), []);
+  const [showMore, setShowMore] = useState(false);
+
+  if (!meta) return null;
+  if (!meta.onboarded) {
+    return (
+      <div className="app">
+        <FirstLaunch onImported={(m) => { setMonthId(m); setYear(Number(m.slice(0, 4))); }} />
+      </div>
+    );
+  }
 
   return (
     <div className="app">
-      <h1 className="sr-only">My Budget</h1>
+      <div className="topbar">
+        <h1 className="topbar__title">My Budget</h1>
+        <button type="button" className="link-btn" onClick={() => setShowMore(true)}>⋯ Files and backup</button>
+      </div>
       {tab === 'month' && showExpenses && (
         <ExpenseListScreen monthId={monthId} onBack={() => setShowExpenses(false)} onEdit={(expense) => setSheet({ expense })} />
       )}
       {tab === 'month' && !showExpenses && (
         <>
           <MonthNav monthId={monthId} onChange={setMonthId} />
+          <BackupBanner />
           <MonthScreen monthId={monthId} onAdd={(categoryId) => setSheet({ categoryId })} onShowExpenses={() => setShowExpenses(true)} />
         </>
       )}
@@ -60,6 +79,7 @@ export default function App() {
           }}
         />
       )}
+      {showMore && <MoreScreen monthId={monthId} onClose={() => setShowMore(false)} />}
       {toast && (
         <UndoToast
           message={toast.message}
