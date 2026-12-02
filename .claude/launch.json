@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "budget-dev",
+      "runtimeExecutable": "/Users/pasindu/.local/node22/bin/node",
+      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "5180", "--strictPort", "--host", "127.0.0.1"],
+      "port": 5180
+    }
+  ]
+}

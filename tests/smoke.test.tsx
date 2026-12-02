@@ -6,7 +6,7 @@ it('adds numbers', () => {
   expect(1 + 1).toBe(2);
 });
 
-it('renders the app title', () => {
+it('renders the app title', async () => {
   render(<App />);
-  expect(screen.getByText('My Budget')).toBeInTheDocument();
+  expect(await screen.findByText('My Budget')).toBeInTheDocument();
 });
