@@ -6,6 +6,7 @@ import { TabBar, type Tab } from './ui/components/TabBar';
 import { UndoToast } from './ui/components/UndoToast';
 import { AddExpenseSheet } from './ui/screens/AddExpenseSheet';
 import { ExpenseListScreen } from './ui/screens/ExpenseListScreen';
+import { ManageScreen } from './ui/screens/ManageScreen';
 import { MonthScreen } from './ui/screens/MonthScreen';
 import { SummaryScreen } from './ui/screens/SummaryScreen';
 import { YearScreen } from './ui/screens/YearScreen';
@@ -34,6 +35,7 @@ export default function App() {
           <MonthScreen monthId={monthId} onAdd={(categoryId) => setSheet({ categoryId })} onShowExpenses={() => setShowExpenses(true)} />
         </>
       )}
+      {tab === 'manage' && <ManageScreen monthId={monthId} onChangeMonth={setMonthId} />}
       {tab === 'summary' && <SummaryScreen monthId={monthId} onChangeMonth={setMonthId} />}
       {tab === 'year' && (
         <YearScreen
