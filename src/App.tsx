@@ -7,6 +7,8 @@ import { UndoToast } from './ui/components/UndoToast';
 import { AddExpenseSheet } from './ui/screens/AddExpenseSheet';
 import { ExpenseListScreen } from './ui/screens/ExpenseListScreen';
 import { MonthScreen } from './ui/screens/MonthScreen';
+import { SummaryScreen } from './ui/screens/SummaryScreen';
+import { YearScreen } from './ui/screens/YearScreen';
 
 type Sheet = { categoryId?: string; expense?: Expense } | null;
 type Toast = { message: string; undo: () => Promise<void> } | null;
@@ -17,6 +19,7 @@ export default function App() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<Toast>(null);
   const [showExpenses, setShowExpenses] = useState(false);
+  const [year, setYear] = useState(() => Number(monthId.slice(0, 4)));
   const clearToast = useCallback(() => setToast(null), []);
 
   return (
@@ -30,6 +33,14 @@ export default function App() {
           <MonthNav monthId={monthId} onChange={setMonthId} />
           <MonthScreen monthId={monthId} onAdd={(categoryId) => setSheet({ categoryId })} onShowExpenses={() => setShowExpenses(true)} />
         </>
+      )}
+      {tab === 'summary' && <SummaryScreen monthId={monthId} onChangeMonth={setMonthId} />}
+      {tab === 'year' && (
+        <YearScreen
+          year={year}
+          onChangeYear={setYear}
+          onOpenMonth={(m) => { setMonthId(m); setTab('month'); }}
+        />
       )}
 
       <button type="button" className="fab" onClick={() => setSheet({})}>+ Add expense</button>
