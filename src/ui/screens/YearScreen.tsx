@@ -34,7 +34,7 @@ export function YearScreen({ year, onChangeYear, onOpenMonth }: Props) {
         <>
           <header className="screen-head">
             <p className={`screen-head__figure ${signClass(summary.total)}`} style={{ fontSize: 28 }}>
-              Year total: {summary.total < 0 ? 'Overspent' : 'Saved'} {formatLKR(Math.abs(summary.total))}
+              {summary.total < 0 ? 'Overspent' : 'Saved'} {formatLKR(Math.abs(summary.total))}
             </p>
           </header>
           <ul className="rows">

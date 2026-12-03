@@ -16,7 +16,7 @@ afterEach(() => vi.useRealTimers());
 it('lists the year with totals and opens a month', async () => {
   const onOpenMonth = vi.fn();
   render(<YearScreen year={2026} onChangeYear={() => {}} onOpenMonth={onOpenMonth} />);
-  expect(await screen.findByText('Year total: Saved 24,525')).toBeInTheDocument();
+  expect(await screen.findByText('Saved 24,525')).toBeInTheDocument();
   expect(screen.getAllByText('—')).toHaveLength(11);
   await userEvent.click(screen.getByRole('button', { name: /Nov/ }));
   expect(onOpenMonth).toHaveBeenCalledWith('2026-11');
