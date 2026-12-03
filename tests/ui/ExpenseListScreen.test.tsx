@@ -17,7 +17,7 @@ it('groups by day, filters by category, deletes and undoes', async () => {
   await screen.findByRole('option', { name: 'Clothes' });
   await userEvent.selectOptions(screen.getByLabelText('Category'), 'Clothes');
   expect(screen.getAllByTestId('expense-row')).toHaveLength(1);
-  expect(screen.getByTestId('day-total')).toHaveTextContent('36,570');
+  expect(screen.getByTestId('day-total')).toHaveTextContent('21,450');
 
   await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
   await userEvent.click(screen.getByRole('button', { name: 'Delete' }));

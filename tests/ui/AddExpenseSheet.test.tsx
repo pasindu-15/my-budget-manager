@@ -20,12 +20,12 @@ describe('AddExpenseSheet', () => {
     const onSaved = vi.fn();
     render(<AddExpenseSheet monthId="2026-11" categoryId={catId('Groceries')} onClose={() => {}} onSaved={onSaved} />);
     expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
-    await type('1600+300+230');
+    await type('1500+250+380');
     expect(screen.getByText('= 2,130')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalled());
     const saved = await db.expenses.filter((e) => e.amount === 2130).first();
-    expect(saved).toMatchObject({ amountExpr: '1600+300+230', date: '2026-11-01', categoryId: catId('Groceries') });
+    expect(saved).toMatchObject({ amountExpr: '1500+250+380', date: '2026-11-01', categoryId: catId('Groceries') });
     expect(onSaved.mock.calls[0][1]).toBe('Saved 2,130 to Groceries');
   });
 
@@ -44,10 +44,10 @@ describe('AddExpenseSheet', () => {
 
   it('shows the original expression when editing', async () => {
     const expense = (await db.expenses.toArray())[0];
-    await db.expenses.update(expense.id, { amountExpr: '46*30', amount: 1380 });
-    render(<AddExpenseSheet monthId="2026-11" expense={{ ...expense, amountExpr: '46*30', amount: 1380 }} onClose={() => {}} onSaved={() => {}} />);
-    expect(await screen.findByText('46×30')).toBeInTheDocument();
-    expect(screen.getByText('= 1,380')).toBeInTheDocument();
+    await db.expenses.update(expense.id, { amountExpr: '45*20', amount: 900 });
+    render(<AddExpenseSheet monthId="2026-11" expense={{ ...expense, amountExpr: '45*20', amount: 900 }} onClose={() => {}} onSaved={() => {}} />);
+    expect(await screen.findByText('45×20')).toBeInTheDocument();
+    expect(screen.getByText('= 900')).toBeInTheDocument();
   });
 
   it('undoes a new expense', async () => {

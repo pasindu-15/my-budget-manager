@@ -27,7 +27,7 @@ describe('Critical 1: viewing a month never creates it', () => {
   it('previews an uncreated month from the nearest month without saving it', async () => {
     await seedOracle('2026-11');
     const preview = (await previewMonthView('2026-10'))!;
-    expect(preview.variableLimit).toBe(361000);
+    expect(preview.variableLimit).toBe(244000);
     expect(preview.variableSpent).toBe(0);
     expect(await db.months.get('2026-10')).toBeUndefined();
   });
@@ -35,7 +35,7 @@ describe('Critical 1: viewing a month never creates it', () => {
   it('shows an uncreated month on the Month screen without saving it', async () => {
     await seedOracle('2026-11');
     render(<MonthScreen monthId="2026-10" onAdd={() => {}} onShowExpenses={() => {}} />);
-    expect(await screen.findByText('361,000')).toBeInTheDocument();
+    expect(await screen.findByText('244,000')).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 50));
     expect(await db.months.get('2026-10')).toBeUndefined();
   });

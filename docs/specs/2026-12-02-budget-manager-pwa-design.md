@@ -7,7 +7,7 @@
 
 ## 1. Intent — why this exists
 
-The owner manages a monthly household budget in Excel. Excel on a phone is awkward, so expenses get logged late and in batches (the November sheet has **no dates at all** and many amounts typed as sums like `=1600+300+230`).
+The owner manages a monthly household budget in Excel. Excel on a phone is awkward, so expenses get logged late and in batches (the November sheet has **no dates at all** and many amounts typed as sums like `=1500+250+380`).
 
 The app replaces that workbook with a phone-first app on the owner's iPhone:
 
@@ -32,7 +32,7 @@ The app replaces that workbook with a phone-first app on the owner's iPhone:
 ## 3. Goals, non-goals, anti-goals
 
 **Goals**
-- Fast expense entry, including Excel-style sums in the amount (`1600+300+230`, `46*30`).
+- Fast expense entry, including Excel-style sums in the amount (`1500+250+380`, `45*20`).
 - Monthly budgets with editable limits; new months start from the previous month's limits.
 - Full category management (add, rename, edit limit, delete) without changing history.
 - Clear progress per category: a bar plus percentage, green until full, red when over.
@@ -78,7 +78,7 @@ MonthLine         — a category's limit in a specific month (a snapshot)
 
 Expense
   id, monthId, date ('YYYY-MM-DD'), categoryId,
-  amount (integer LKR), amountExpr? (e.g. '1600+300+230'),
+  amount (integer LKR), amountExpr? (e.g. '1500+250+380'),
   note?, createdAt, updatedAt
 
 Meta
@@ -197,29 +197,29 @@ categoryLeft     = limit − spent
 categoryPct      = round(spent / limit × 100)   // limit 0 → special case FR-21
 ```
 
-**Acceptance oracle:** importing `Budget-2026-Nov.xlsx` into November 2026 must reproduce the Excel's Summary sheet exactly:
+**Acceptance oracle:** the build is checked against a **made-up sample month** in the exact layout of `Budget-2026-Nov.xlsx`. The owner's real figures are never stored in the repository; on the owner's machine a local-only test also checks the real workbook against its own Summary sheet. Importing the sample into November 2026 must reproduce this Summary exactly:
 
 | Category | Limit | Spent | Left |
 |---|---:|---:|---:|
-| Utilities | 15,000 | 6,100 | 8,900 |
-| Fish/Meat/Eggs | 15,000 | 7,435 | 7,565 |
-| Groceries | 35,000 | 7,625 | 27,375 |
-| Vegetables | 7,000 | 5,870 | 1,130 |
-| Fruits | 6,000 | 7,445 | −1,445 |
-| Dairy Products | 6,000 | 7,200 | −1,200 |
-| Transport | 40,000 | 61,900 | −21,900 |
-| Credit Card installments | 103,000 | 68,500 | 34,500 |
-| Clothes | 8,000 | 36,570 | −28,570 |
-| Donation/Gift | 3,000 | 10,280 | −7,280 |
-| Rent | 46,000 | 46,000 | 0 |
-| Amma | 30,000 | 32,092 | −2,092 |
-| Outing | 30,000 | 19,390 | 10,610 |
-| Other | 17,000 | 17,275 | −275 |
-| **Variable total** | **361,000** | **333,682** | **27,318** |
-| **Fixed commitments** | **405,000** | **405,000** | **0** |
-| **Overall → Saved** | **766,000** | **738,682** | **27,318** |
+| Utilities | 12,000 | 5,240 | 6,760 |
+| Fish/Meat/Eggs | 10,000 | 6,315 | 3,685 |
+| Groceries | 30,000 | 8,460 | 21,540 |
+| Vegetables | 6,000 | 4,730 | 1,270 |
+| Fruits | 5,000 | 6,120 | −1,120 |
+| Dairy Products | 5,000 | 5,380 | −380 |
+| Transport | 25,000 | 31,650 | −6,650 |
+| Credit Card installments | 50,000 | 41,200 | 8,800 |
+| Clothes | 8,000 | 21,450 | −13,450 |
+| Donation/Gift | 3,000 | 4,160 | −1,160 |
+| Rent | 40,000 | 40,000 | 0 |
+| Amma | 20,000 | 21,310 | −1,310 |
+| Outing | 20,000 | 12,870 | 7,130 |
+| Other | 10,000 | 10,590 | −590 |
+| **Variable total** | **244,000** | **219,475** | **24,525** |
+| **Fixed commitments** | **260,000** | **260,000** | **0** |
+| **Overall → Saved** | **504,000** | **479,475** | **24,525** |
 
-That's 77 expenses imported, all dated 2026-11-01.
+Every expense row is imported, all dated 2026-11-01.
 
 ## 8. Screens & navigation
 
@@ -228,14 +228,14 @@ The bottom bar has **Month · Summary · + Add · Year · Manage**, with tab lab
 ```
  ┌ Month ──────────────────────────┐   ┌ Add expense: step 1 ────────┐
  │ ‹  December 2026  ›             │   │ Pick a category             │
- │ Budget left        212,400 🟢   │   │ ┌────────────┐┌────────────┐│
+ │ Budget left        118,600 🟢   │   │ ┌────────────┐┌────────────┐│
  │ ─────────────────────────────── │   │ │ Groceries  ││ Transport  ││
  │ Groceries ███████░░ 80%         │   │ │ 6,900 left ││ 1,200 over ││
- │            28,100 / 35,000      │   │ └────────────┘└────────────┘│
+ │            24,100 / 30,000      │   │ └────────────┘└────────────┘│
  │ Transport ██████████ 103% 🔴    │   │ ...                         │
- │            41,200 / 40,000      │   └─────────────────────────────┘
+ │            25,750 / 25,000      │   └─────────────────────────────┘
  │ ...                             │   ┌ step 2: Groceries ─ Change ─┐
- │ ▸ Fixed commitments  405,000    │   │            1600+300+230     │
+ │ ▸ Fixed commitments  260,000    │   │            1500+250+380     │
  │ [ View expenses ]               │   │                  = 2,130    │
  │─────────────────────────────────│   │ [02 Dec]  [note (optional)] │
  │ Month Summary (+Add) Year Manage│   │ 7 8 9 ⌫ / 4 5 6 × / ...     │
@@ -243,11 +243,11 @@ The bottom bar has **Month · Summary · + Add · Year · Manage**, with tab lab
                                        └─────────────────────────────┘
 
  ┌ Summary – November 2026 ────────┐   ┌ Year 2026 ──────────────────┐
- │ Saved: 27,318 🟢                │   │ Year total  Saved 27,318 🟢 │
+ │ Saved: 24,525 🟢                │   │ Year total  Saved 24,525 🟢 │
  │ vs October  ▼ 4,200 less spent  │   │ Jan   —                     │
  │ Category  Limit  Spent  Left    │   │ ...                         │
- │ Clothes   8,000 36,570 -28,570🔴│   │ Nov   Saved: 27,318  🟢     │
- │ ...                             │   │ Dec   Balance: 212,400      │
+ │ Clothes   8,000 21,450 -13,450🔴│   │ Nov   Saved: 24,525  🟢     │
+ │ ...                             │   │ Dec   Balance: 118,600      │
  └─────────────────────────────────┘   └─────────────────────────────┘
 ```
 
@@ -255,12 +255,12 @@ Sketches show layout and intent only. The visual style is left to the builder (s
 
 ## 9. Default data
 
-> **Amended during planning:** to honour §10.3 (no personal figures in the hosted app), the bundled defaults hold these **names with limit 0**. The figures below arrive on the phone through the Excel import.
+> **Amended during planning:** to honour §10.3 (no personal figures in the hosted app), the bundled defaults hold these **names with limit 0**. The real limits arrive on the phone through the Excel import.
 
-The default category list, used by "Start with default categories" and as the import's expected shape, comes from the November 2026 Budget sheet:
+The default category list, used by "Start with default categories" and as the import's expected shape, comes from the November 2026 Budget sheet (names only; limits start at 0 and the real ones arrive through the Excel import):
 
-- **Variable:** Utilities 15,000 · Fish/Meat/Eggs 15,000 · Groceries 35,000 · Vegetables 7,000 · Fruits 6,000 · Dairy Products 6,000 · Transport 40,000 · Outing 30,000 · Credit Card installments 103,000 · Clothes 8,000 · Donation/Gift 3,000 · Rent 46,000 · Amma 30,000 · Other 17,000
-- **Fixed:** Personal Loan 87,000 · Lease 80,000 · Housing Loan 238,000
+- **Variable:** Utilities · Fish/Meat/Eggs · Groceries · Vegetables · Fruits · Dairy Products · Transport · Outing · Credit Card installments · Clothes · Donation/Gift · Rent · Amma · Other
+- **Fixed:** Personal Loan · Lease · Housing Loan
 
 ## 10. Technical design
 

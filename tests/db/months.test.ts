@@ -39,7 +39,7 @@ describe('ensureMonth', () => {
     await seedOracle('2026-11');
     await ensureMonth('2026-10');
     const view = (await loadMonthView('2026-10'))!;
-    expect(view.variableLimit).toBe(361000);
+    expect(view.variableLimit).toBe(244000);
     expect(view.variableSpent).toBe(0);
   });
 
@@ -57,7 +57,7 @@ describe('loadMonthView', () => {
   });
   it('builds the oracle view', async () => {
     await seedOracle();
-    expect((await loadMonthView('2026-11'))!.result).toBe(27318);
+    expect((await loadMonthView('2026-11'))!.result).toBe(24525);
   });
 });
 

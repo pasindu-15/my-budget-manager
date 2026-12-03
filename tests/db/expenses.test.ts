@@ -13,10 +13,10 @@ beforeEach(async () => {
 
 describe('addExpense', () => {
   it('creates the month of its date when missing', async () => {
-    const id = await addExpense({ date: '2026-12-05', categoryId: catId('Groceries'), amount: 2130, amountExpr: '1600+300+230' });
+    const id = await addExpense({ date: '2026-12-05', categoryId: catId('Groceries'), amount: 2130, amountExpr: '1500+250+380' });
     const e = (await db.expenses.get(id))!;
     expect(e.monthId).toBe('2026-12');
-    expect(e.amountExpr).toBe('1600+300+230');
+    expect(e.amountExpr).toBe('1500+250+380');
     expect(await db.months.get('2026-12')).toBeDefined();
   });
   it('rejects zero, negative and fractional amounts', async () => {

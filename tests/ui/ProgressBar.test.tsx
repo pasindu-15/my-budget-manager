@@ -12,11 +12,11 @@ it('is green with a percentage under the limit', () => {
 });
 
 it('is red and full when over the limit', () => {
-  render(<ProgressBar progress={progress(36570, 8000)} />);
+  render(<ProgressBar progress={progress(21450, 8000)} />);
   const bar = screen.getByRole('progressbar');
   expect(bar).toHaveAttribute('data-over', 'true');
   expect(bar).toHaveClass('bar--over');
-  expect(screen.getByText('457%')).toBeInTheDocument();
+  expect(screen.getByText('268%')).toBeInTheDocument();
   expect(bar.querySelector('.bar__fill')).toHaveStyle({ width: '100%' });
 });
 

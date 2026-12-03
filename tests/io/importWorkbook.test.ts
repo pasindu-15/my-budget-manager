@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -13,16 +14,16 @@ describe('parseBudgetWorkbook', () => {
     const parsed = await parseBudgetWorkbook(await makeNovemberWorkbook());
     expect(parsed.variable).toHaveLength(14);
     expect(parsed.fixed).toEqual([
-      { name: 'Personal Loan', limit: 87000 },
-      { name: 'Lease', limit: 80000 },
-      { name: 'Housing Loan', limit: 238000 },
+      { name: 'Personal Loan', limit: 50000 },
+      { name: 'Lease', limit: 60000 },
+      { name: 'Housing Loan', limit: 150000 },
     ]);
     expect(parsed.variable.map((v) => v.name)).toContain('Credit Card installments');
   });
   it('keeps the formula of an Excel-sum amount', async () => {
     const parsed = await parseBudgetWorkbook(await makeNovemberWorkbook());
     const sum = parsed.expenses.find((e) => e.amountExpr);
-    expect(sum).toMatchObject({ categoryName: 'Other', amount: 2130, amountExpr: '1600+300+230' });
+    expect(sum).toMatchObject({ categoryName: 'Other', amount: 2130, amountExpr: '1500+250+380' });
     expect(parsed.expenses.find((e) => e.note === 'Dinner')).toBeDefined();
   });
 });
@@ -32,9 +33,9 @@ describe('importParsed', () => {
     const parsed = await parseBudgetWorkbook(await makeNovemberWorkbook());
     await importParsed('2026-11', parsed, { replace: false });
     const nov = (await loadMonthView('2026-11'))!;
-    expect(nov.variableSpent).toBe(333682);
-    expect(nov.totalBudget).toBe(766000);
-    expect(nov.result).toBe(27318);
+    expect(nov.variableSpent).toBe(219475);
+    expect(nov.totalBudget).toBe(504000);
+    expect(nov.result).toBe(24525);
     const all = await db.expenses.toArray();
     expect(all.every((e) => e.date === '2026-11-01')).toBe(true);
     expect((await getMeta()).onboarded).toBe(true);
@@ -72,15 +73,25 @@ describe('monthIdFromFilename', () => {
   });
 });
 
-const realFile = resolve(__dirname, '../../Budget-2026-Nov.xlsx');
-describe('owner workbook (local only, never committed)', () => {
-  it.skipIf(!existsSync(realFile))('matches the Excel Summary', async () => {
-    const buf = readFileSync(realFile);
-    const parsed = await parseBudgetWorkbook(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-    const { expenseCount } = await importParsed('2026-11', parsed, { replace: false });
-    expect(expenseCount).toBe(77);
+const workbooks = [
+  ['sample workbook (made-up figures, committed)', resolve(__dirname, '../../samples/Budget-2026-Nov-sample.xlsx')],
+  ['owner workbook (local only, never committed)', resolve(__dirname, '../../Budget-2026-Nov.xlsx')],
+] as const;
+describe.each(workbooks)('%s', (_name, file) => {
+  it.skipIf(!existsSync(file))('matches the Excel Summary', async () => {
+    const buf = readFileSync(file);
+    const data = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    // Expected totals come from the workbook's own Summary sheet (row 17), so no figures live in the repo.
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(data);
+    const cached = (ref: string) => {
+      const v = wb.getWorksheet('Summary')!.getCell(ref).value as { result?: number } | number;
+      return typeof v === 'number' ? v : Number(v.result);
+    };
+    const parsed = await parseBudgetWorkbook(data);
+    await importParsed('2026-11', parsed, { replace: false });
     const nov = (await loadMonthView('2026-11'))!;
-    expect(nov.variableSpent).toBe(333682);
-    expect(nov.result).toBe(27318);
+    expect(nov.variableSpent).toBe(cached('C17'));
+    expect(nov.result).toBe(cached('D17'));
   });
 });

@@ -15,18 +15,18 @@ describe('backup and restore', () => {
     const backup = await createBackup();
     await resetDb();
     await restoreBackup(JSON.stringify(backup));
-    expect((await loadMonthView('2026-11'))!.result).toBe(27318);
+    expect((await loadMonthView('2026-11'))!.result).toBe(24525);
     expect((await db.meta.get('meta'))!.onboarded).toBe(true);
   });
   it('rejects a non-backup file and keeps existing data', async () => {
     await expect(restoreBackup('PK\u0003\u0004 not json')).rejects.toBeInstanceOf(BackupFormatError);
     await expect(restoreBackup(JSON.stringify({ hello: 1 }))).rejects.toBeInstanceOf(BackupFormatError);
-    expect((await loadMonthView('2026-11'))!.result).toBe(27318);
+    expect((await loadMonthView('2026-11'))!.result).toBe(24525);
   });
   it('rejects a backup from a newer version and keeps existing data', async () => {
     const backup = await createBackup();
     await expect(restoreBackup(JSON.stringify({ ...backup, schemaVersion: 2 }))).rejects.toBeInstanceOf(BackupVersionError);
-    expect((await loadMonthView('2026-11'))!.result).toBe(27318);
+    expect((await loadMonthView('2026-11'))!.result).toBe(24525);
   });
   it('names the file by date', () => {
     expect(backupFileName(new Date(2026, 11, 2))).toBe('budget-backup-2026-12-02.json');

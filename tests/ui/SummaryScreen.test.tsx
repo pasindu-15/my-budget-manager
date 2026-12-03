@@ -14,15 +14,15 @@ afterEach(() => vi.useRealTimers());
 
 it('shows the month result and overspent categories in red', async () => {
   render(<SummaryScreen monthId="2026-11" onChangeMonth={() => {}} />);
-  expect(await screen.findByText('Saved: 27,318')).toBeInTheDocument();
+  expect(await screen.findByText('Saved: 24,525')).toBeInTheDocument();
   const left = screen.getByTestId('left-Clothes');
-  expect(left).toHaveTextContent('-28,570');
+  expect(left).toHaveTextContent('-13,450');
   expect(left).toHaveClass('neg');
   expect(screen.queryByText(/vs October/)).not.toBeInTheDocument();
 });
 
 it('compares with the previous month', async () => {
-  await seedOracle('2026-10', { Clothes: 6570 });
+  await seedOracle('2026-10', { Clothes: 6450 });
   render(<SummaryScreen monthId="2026-11" onChangeMonth={() => {}} />);
-  expect(await screen.findByText('vs October: ▲ 30,000 more spent')).toBeInTheDocument();
+  expect(await screen.findByText('vs October: ▲ 15,000 more spent')).toBeInTheDocument();
 });

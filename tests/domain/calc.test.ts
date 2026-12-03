@@ -11,17 +11,17 @@ function view(monthId = '2026-11', override: Record<string, number> = {}): Month
 describe('buildMonthView', () => {
   const nov = view();
   it('reproduces the November Summary totals', () => {
-    expect(nov.variableLimit).toBe(361000);
-    expect(nov.variableSpent).toBe(333682);
-    expect(nov.fixedTotal).toBe(405000);
-    expect(nov.totalBudget).toBe(766000);
-    expect(nov.totalSpent).toBe(738682);
-    expect(nov.result).toBe(27318);
+    expect(nov.variableLimit).toBe(244000);
+    expect(nov.variableSpent).toBe(219475);
+    expect(nov.fixedTotal).toBe(260000);
+    expect(nov.totalBudget).toBe(504000);
+    expect(nov.totalSpent).toBe(479475);
+    expect(nov.result).toBe(24525);
   });
   it('shows Clothes as overspent and full', () => {
     const clothes = nov.variable.find((l) => l.name === 'Clothes')!;
-    expect(clothes.left).toBe(-28570);
-    expect(clothes.progress).toEqual({ pct: 457, over: true, fill: 1 });
+    expect(clothes.left).toBe(-13450);
+    expect(clothes.progress).toEqual({ pct: 268, over: true, fill: 1 });
   });
   it('treats exactly-at-limit as not over', () => {
     const rent = nov.variable.find((l) => l.name === 'Rent')!;
@@ -30,7 +30,7 @@ describe('buildMonthView', () => {
   });
   it('counts fixed commitments as fully spent', () => {
     const lease = nov.fixed.find((l) => l.name === 'Lease')!;
-    expect(lease.spent).toBe(80000);
+    expect(lease.spent).toBe(60000);
     expect(lease.left).toBe(0);
   });
   it('orders lines by sortOrder', () => {
@@ -56,17 +56,17 @@ describe('compareMonths', () => {
     expect(compareMonths(view(), undefined)).toBeNull();
   });
   it('reports total and per-category change', () => {
-    const oct = view('2026-10', { Clothes: 6570 });
+    const oct = view('2026-10', { Clothes: 6450 });
     const cmp = compareMonths(view(), oct)!;
-    expect(cmp.totalDelta).toBe(30000);
-    expect(cmp.byCategory.find((c) => c.name === 'Clothes')!.delta).toBe(30000);
+    expect(cmp.totalDelta).toBe(15000);
+    expect(cmp.byCategory.find((c) => c.name === 'Clothes')!.delta).toBe(15000);
     expect(cmp.byCategory.find((c) => c.name === 'Rent')!.delta).toBe(0);
   });
 });
 
 describe('resultLabel', () => {
   it('says Saved for an ended month with a surplus', () => {
-    expect(resultLabel('2026-11', 27318, '2026-12')).toBe('Saved');
+    expect(resultLabel('2026-11', 24525, '2026-12')).toBe('Saved');
   });
   it('says Overspent for an ended month with a deficit', () => {
     expect(resultLabel('2026-11', -1, '2026-12')).toBe('Overspent');
@@ -83,8 +83,8 @@ describe('yearSummary', () => {
   it('sums only months that exist', () => {
     const views = new Map([['2026-11', view()]]);
     const ys = yearSummary(monthsOfYear(2026), views);
-    expect(ys.total).toBe(27318);
+    expect(ys.total).toBe(24525);
     expect(ys.rows[0]).toEqual({ monthId: '2026-01', result: null });
-    expect(ys.rows[10]).toEqual({ monthId: '2026-11', result: 27318 });
+    expect(ys.rows[10]).toEqual({ monthId: '2026-11', result: 24525 });
   });
 });

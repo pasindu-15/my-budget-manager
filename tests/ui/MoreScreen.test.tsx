@@ -18,7 +18,7 @@ it('refuses an invalid backup and keeps data', async () => {
   expect(screen.getByText('This replaces ALL data in the app. Continue?')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Replace all data' }));
   expect(await screen.findByText("This isn't a valid backup file.")).toBeInTheDocument();
-  expect((await loadMonthView('2026-11'))!.result).toBe(27318);
+  expect((await loadMonthView('2026-11'))!.result).toBe(24525);
 });
 
 it('shows the backup reminder until dismissed', async () => {
