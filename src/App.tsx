@@ -7,6 +7,7 @@ import { MonthNav } from './ui/components/MonthNav';
 import { TabBar, type Tab } from './ui/components/TabBar';
 import { UndoToast } from './ui/components/UndoToast';
 import { AddExpenseSheet } from './ui/screens/AddExpenseSheet';
+import { BillImportScreen } from './ui/screens/BillImportScreen';
 import { ExpenseListScreen } from './ui/screens/ExpenseListScreen';
 import { FirstLaunch } from './ui/screens/FirstLaunch';
 import { ManageScreen } from './ui/screens/ManageScreen';
@@ -28,6 +29,7 @@ export default function App() {
   const [year, setYear] = useState(() => Number(monthId.slice(0, 4)));
   const clearToast = useCallback(() => setToast(null), []);
   const [showMore, setShowMore] = useState(false);
+  const [bill, setBill] = useState<File[] | null>(null);
 
   // iOS resumes Home Screen apps from memory: if we were showing the then-current
   // month and the calendar month has changed, follow it so new expenses land correctly.
@@ -91,6 +93,18 @@ export default function App() {
           onClose={() => setSheet(null)}
           onSaved={(undo, message) => {
             setSheet(null);
+            setToast({ undo, message });
+          }}
+          onBill={(files) => { setSheet(null); setBill(files); }}
+        />
+      )}
+      {bill && (
+        <BillImportScreen
+          files={bill}
+          onClose={() => setBill(null)}
+          onManual={() => { setBill(null); setSheet({}); }}
+          onSaved={(undo, message) => {
+            setBill(null);
             setToast({ undo, message });
           }}
         />

@@ -31,7 +31,17 @@ export interface Expense {
   amount: number;
   amountExpr?: string;
   note?: string;
+  /** Set on expenses saved from a bill, e.g. 'keells:1000001:2026-11-14'. */
+  billRef?: string;
   createdAt: number;
+  updatedAt: number;
+}
+
+/** A learned "this bill item goes to this category" (spec FR-41). */
+export interface ItemRule {
+  id: string; // 'code:935008' or 'name:chicken full breast skinless'
+  categoryId: string;
+  label: string; // the item's description, for showing in Manage
   updatedAt: number;
 }
 

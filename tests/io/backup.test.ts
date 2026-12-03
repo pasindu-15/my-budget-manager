@@ -3,7 +3,7 @@ import { db, resetDb } from '../../src/db/db';
 import { loadMonthView } from '../../src/db/months';
 import { BackupFormatError, BackupVersionError, backupFileName, createBackup, needsBackupReminder, restoreBackup } from '../../src/io/backup';
 import type { Meta } from '../../src/domain/types';
-import { seedOracle } from '../helpers/seed';
+import { catId, seedOracle } from '../helpers/seed';
 
 beforeEach(async () => {
   await resetDb();
@@ -25,8 +25,23 @@ describe('backup and restore', () => {
   });
   it('rejects a backup from a newer version and keeps existing data', async () => {
     const backup = await createBackup();
-    await expect(restoreBackup(JSON.stringify({ ...backup, schemaVersion: 2 }))).rejects.toBeInstanceOf(BackupVersionError);
+    await expect(restoreBackup(JSON.stringify({ ...backup, schemaVersion: 3 }))).rejects.toBeInstanceOf(BackupVersionError);
     expect((await loadMonthView('2026-11'))!.result).toBe(24525);
+  });
+  it('includes learned bill item rules (schema version 2)', async () => {
+    await db.itemRules.put({ id: 'code:912005', categoryId: catId('Vegetables'), label: 'COCONUT', updatedAt: 1 });
+    const backup = await createBackup();
+    expect(backup.schemaVersion).toBe(2);
+    await resetDb();
+    await restoreBackup(JSON.stringify(backup));
+    expect(await db.itemRules.get('code:912005')).toMatchObject({ categoryId: catId('Vegetables') });
+  });
+  it('still restores a version-1 backup, which has no rules', async () => {
+    await db.itemRules.put({ id: 'name:x', categoryId: catId('Fruits'), label: 'X', updatedAt: 1 });
+    const { itemRules: _rules, ...v1 } = { ...(await createBackup()), schemaVersion: 1 };
+    await restoreBackup(JSON.stringify(v1));
+    expect((await loadMonthView('2026-11'))!.result).toBe(24525);
+    expect(await db.itemRules.count()).toBe(0);
   });
   it('names the file by date', () => {
     expect(backupFileName(new Date(2026, 11, 2))).toBe('budget-backup-2026-12-02.json');

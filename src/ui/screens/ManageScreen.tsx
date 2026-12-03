@@ -1,4 +1,6 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { deleteItemRule } from '../../db/bills';
 import { addCategory, deleteCategory, moveCategory, renameCategory, setLimit } from '../../db/categories';
 import { db } from '../../db/db';
 import { DuplicateNameError, InvalidAmountError } from '../../db/errors';
@@ -117,6 +119,35 @@ function Section({ title, addLabel, lines, onAdd, onEdit }: {
   );
 }
 
+/** Categories the owner chose for bill items, used for the next bill (spec FR-41). */
+function BillRules() {
+  const rules = useLiveQuery(async () => {
+    const [list, categories] = await Promise.all([db.itemRules.toArray(), db.categories.toArray()]);
+    const names = new Map(categories.map((c) => [c.id, c.name]));
+    return list
+      .map((r) => ({ ...r, categoryName: names.get(r.categoryId) ?? '—' }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, []);
+  if (!rules?.length) return null;
+  return (
+    <>
+      <h2 className="section-title">Bill item rules</h2>
+      <p className="muted" style={{ margin: '2px 0 0', fontSize: 14 }}>Where items from your bills go, as you chose them.</p>
+      <ul className="rows">
+        {rules.map((r) => (
+          <li key={r.id} className="rule-row">
+            <span className="rule-row__text">
+              <span>{r.label}</span>
+              <span className="muted">→ {r.categoryName}</span>
+            </span>
+            <button type="button" className="link-btn" aria-label={`Forget ${r.label}`} onClick={() => void deleteItemRule(r.id)}>Forget</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function ManageScreen({ monthId, onChangeMonth }: { monthId: MonthId; onChangeMonth(m: MonthId): void }) {
   const view = useMonthView(monthId);
   const [panel, setPanel] = useState<Panel>(null);
@@ -137,6 +168,7 @@ export function ManageScreen({ monthId, onChangeMonth }: { monthId: MonthId; onC
           <p className="footer-totals">
             Day-to-day {formatLKR(view.variableLimit)} · Fixed {formatLKR(view.fixedTotal)} · Total {formatLKR(view.totalBudget)}
           </p>
+          <BillRules />
         </>
       )}
       {panel && <Editor key={JSON.stringify(panel)} monthId={monthId} panel={panel} onDone={() => setPanel(null)} />}
