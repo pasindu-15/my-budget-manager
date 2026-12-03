@@ -38,12 +38,14 @@ The app replaces that workbook with a phone-first app on the owner's iPhone:
 - Clear progress per category: a bar plus percentage, green until full, red when over.
 - Month-end result (total saved or overspent) and a year view.
 - Excel export in the familiar layout, plus backup and restore so data survives a phone change.
+- Add a whole supermarket bill at once from a screenshot of a Keells e-bill; the app sorts its items into categories (§6.9).
 
 **Non-goals (not in this version)**
 - Income or salary tracking. "Left" always means *budget minus spending*, the same as the Excel.
 - Multiple devices, sync, sharing, or multiple users.
 - Carrying leftover or overspent amounts into the next month.
-- Bank or SMS integration, receipt photos, recurring auto-expenses.
+- Bank or SMS integration, recurring auto-expenses.
+- Photos of paper receipts, PDFs, and bills from other shops. Bill reading is designed for Keells e-bill screenshots (§6.9); anything else may partly work but isn't promised.
 - Android or desktop optimisation (it will work there, but it's designed for iPhone).
 
 **Anti-goals (failure even if it "works")**
@@ -63,6 +65,16 @@ The app replaces that workbook with a phone-first app on the owner's iPhone:
 
 The owner asked for the recommended way; B is that recommendation.
 
+### 4.1 Reading bill images (added 2026-12-03)
+
+| Approach | Trade-off | Verdict |
+|---|---|---|
+| **On-device text recognition (Tesseract, WebAssembly)** | Private, offline, free; no server. Slower (seconds), about 8 MB downloaded once, and reliable only on clean screenshots. | **Chosen** |
+| Cloud AI image reading (e.g. Claude vision) | Most accurate, also reads paper receipts and other shops. Needs internet, a paid API key and a small server to hide it; the bill leaves the phone. | Kept as a later option |
+| iOS Live Text, copy and paste | Excellent recognition, but a web app can't call it; the owner would copy the text out of Photos by hand. | Rejected |
+
+**Feasibility check (2026-12-03).** On a real Keells e-bill screenshot with 20 items, on-device reading of the *unprepared* image parsed 0 of 20 item lines (decimal points lost, the Nexus card text mixed into rows). After preparation (FR-36) it read **20 of 20 amounts**, the bill date and both totals, and the items summed exactly to Total Gross. Reading took 14–40 seconds on a Mac; speed on the iPhone is not yet measured.
+
 ## 5. Concepts & data model
 
 ```
@@ -79,7 +91,11 @@ MonthLine         — a category's limit in a specific month (a snapshot)
 Expense
   id, monthId, date ('YYYY-MM-DD'), categoryId,
   amount (integer LKR), amountExpr? (e.g. '1500+250+380'),
-  note?, createdAt, updatedAt
+  note?, billRef? (e.g. 'keells:1000001:2026-11-14'), createdAt, updatedAt
+
+ItemRule          — a learned "this bill item goes to this category" (FR-41)
+  id ('code:935008' or 'name:chicken full breast skinless'),
+  categoryId, updatedAt
 
 Meta
   schemaVersion, lastBackupAt?, persistedStorageGranted
@@ -87,6 +103,7 @@ Meta
 
 - **Variable** = the day-to-day categories (Utilities … Other). They are tracked against expenses.
 - **Fixed** = commitments (Personal Loan, Lease, Housing Loan). They are counted as **fully spent** every month, as in the Excel Summary. Expenses are not logged against them.
+- `billRef` and `ItemRule` arrive with schema version 2 (§6.9). Version-1 backups still restore; they simply have no rules.
 - A month's list of categories is its set of `MonthLine`s. This is what keeps past months unchanged when categories are deleted.
 - Names are stored once on `Category`, so a **rename shows everywhere, including past months**. *(Owner's call that renaming is allowed; showing the new name in past months is Claude's call.)*
 
@@ -182,6 +199,36 @@ The Manage screen works on the **selected month**.
 
   It also explains in one line that the app should be added to the Home Screen.
 
+### 6.9 Add expenses from a bill (added 2026-12-03)
+
+The owner shops at Keells and receives an e-bill by email. Instead of adding each category by hand, they screenshot the e-bill and the app turns it into expenses.
+
+- **FR-35 Entry point.** The *Pick a category* sheet (FR-14 step 1) has an **Add from a bill** button above the tiles. It opens the iPhone photo picker (`<input type="file" accept="image/*" multiple>`). The owner picks one screenshot, or several screenshots of one long bill.
+- **FR-36 Reading happens on the phone.** The image never leaves the device.
+  - It is prepared first: converted to dark text on a light background when the bill is dark, enlarged about 2×, contrast raised, and large bright panels (such as the Nexus points card beside the bill) blanked out.
+  - Text recognition then runs in a background worker, with a progress indicator and **Cancel**.
+  - The first use downloads the reading engine and English data (about 8 MB) once, from the app's own site. After that it works offline.
+- **FR-37 What is read.**
+  - Each item line: number, product code when legible, description, quantity and amount. A description that wraps onto a second line ("… MILK PKT" / "900ML") is joined.
+  - The bill date, bill number, store, **Total Gross**, **Total Net**, and the discount lines: item discounts, which name their item number, and bill-wide discounts.
+  - With several screenshots, items are merged by item number and overlaps are dropped. The totals come from whichever screenshot shows them.
+- **FR-38 Categorising.** Each item gets a day-to-day category from the bill's month: a learned rule first (FR-41), otherwise the built-in keyword list (§9.1). An item with no match, or whose category isn't in that month, is marked **Pick a category**. Every item must have one before saving.
+- **FR-39 Review screen.** Before anything is saved, the owner sees:
+  - every item with its amount and a category picker; any row can be edited, deleted or added;
+  - the discounts;
+  - the bill date, which can be changed;
+  - the total each category will receive after discounts;
+  - a **totals check**: "Items add up to the bill total ✓", or "Items add up to 1,510.00 but the bill says 1,910.00: check the highlighted rows or add a missing item." Saving with a mismatch needs one extra confirmation.
+- **FR-40 Saving.**
+  - One expense is saved **per category**, dated with the bill date, so it lands in that month (FR-17).
+  - Amounts are split as in §7.1, so they add up to what was actually paid (Total Net).
+  - Each note lists that category's items, e.g. "Keells 14 Nov: Chicken, Fish" (after about 120 characters: "+ 3 more").
+  - Each expense gets the bill's `billRef`.
+  - One toast reads "Saved 5 expenses from your Keells bill". Its **Undo** removes all of them.
+- **FR-41 Learning.** When the owner changes an item's category on the review screen and saves, the app remembers it: by product code when one was read, otherwise by the normalised description. The next bill uses that choice. **Manage** lists the learned rules and lets the owner delete one. Rules are included in backup and restore.
+- **FR-42 Same bill twice.** If an expense already carries this bill's `billRef`, the review screen warns "This bill was already added on 14 Nov" and offers **Add anyway** or **Cancel**.
+- **FR-43 When reading fails.** If no item lines are found, the app says "Couldn't read the items in this image. Try a sharper screenshot of the whole bill." and offers to add the expense by hand. A partial read is caught by the totals check (FR-39).
+
 ## 7. Calculations (single source of truth)
 
 All calculations live in a pure, unit-tested module.
@@ -220,6 +267,28 @@ categoryPct      = round(spent / limit × 100)   // limit 0 → special case FR-
 | **Overall → Saved** | **504,000** | **479,475** | **24,525** |
 
 Every expense row is imported, all dated 2026-11-01.
+
+### 7.1 Splitting a bill into category expenses
+
+```
+1. Item discounts (they name an item number) come off that item.
+2. Bill-wide discounts are spread over all items in proportion to their amounts,
+   so the items now add up to Total Net.
+3. Add up per category, round each total to whole rupees, then adjust by the
+   largest rounding remainders so the category totals equal Total Net rounded.
+```
+
+Example (a made-up bill, not the owner's):
+
+| Item | Category | Bill amount | After item discount | After bill discount |
+|---|---|---:|---:|---:|
+| Chicken | Fish/Meat/Eggs | 1,200.00 | 1,200.00 | 1,080.00 |
+| Tomatoes | Vegetables | 300.00 | 240.00 *(Nexus 20%: −60)* | 216.00 |
+| Bread | Groceries | 400.00 | 400.00 | 360.00 |
+| Polythene bag | Other | 10.00 | 10.00 | 9.00 |
+| **Total** | | **1,910.00** (Gross) | **1,850.00** | **1,665.00** (Net, after −185 bill discount) |
+
+The saved expenses are Fish/Meat/Eggs 1,080, Vegetables 216, Groceries 360 and Other 9, which add up to 1,665.
 
 ## 8. Screens & navigation
 
@@ -262,6 +331,21 @@ The default category list, used by "Start with default categories" and as the im
 - **Variable:** Utilities · Fish/Meat/Eggs · Groceries · Vegetables · Fruits · Dairy Products · Transport · Outing · Credit Card installments · Clothes · Donation/Gift · Rent · Amma · Other
 - **Fixed:** Personal Loan · Lease · Housing Loan
 
+### 9.1 Built-in item keywords (bill import, FR-38)
+
+Matching is case-insensitive on whole words in the item description, and the first match in this order wins. Learned rules (FR-41) always come first.
+
+| Category | Keywords |
+|---|---|
+| Fish/Meat/Eggs | chicken, mutton, beef, pork, lamb, fish, tuna, salmon, prawn, prawns, cuttlefish, squid, crab, egg, eggs, sausage, sausages, meatballs |
+| Dairy Products | milk, yoghurt, yogurt, curd, cheese, butter, cream (not "cream cracker"), ghee |
+| Fruits | mango, banana, papaya, pineapple, apple, orange, grapes, delum, pomegranate, avocado, watermelon, guava, lime, lemon, passion, rambutan, mangosteen, durian |
+| Vegetables | leeks, tomato, tomatoes, pumpkin, beans, onion, onions, cucumber, gourd, kekiri, potato, potatoes, carrot, cabbage, brinjal, okra, bandakka, capsicum, chilli, garlic, ginger, mushroom, beetroot, radish, spinach, gotukola, kankun, drumstick, ash plantain |
+| Groceries | rice, bread, flour, sugar, salt, dhal, dal, cracker, crackers, biscuit, biscuits, noodles, pasta, oil, tea, coffee, coconut, spices, curry powder, soya, sauce, jam, cereal, oats |
+| Other | polythene, bag, bags |
+
+Borderline defaults chosen by Claude (§12): coconut → Groceries; mushroom and onions → Vegetables; polythene bag → Other. The first correction the owner makes becomes a learned rule.
+
 ## 10. Technical design
 
 ### 10.1 Stack
@@ -269,6 +353,7 @@ The default category list, used by "Start with default categories" and as the im
 - **vite-plugin-pwa** (Workbox) for the manifest, service worker and offline precache
 - **Dexie** (IndexedDB) for storage, with versioned schema migrations
 - **ExcelJS** for .xlsx import and export, loaded on demand so it doesn't slow the first load
+- **Tesseract.js** (WebAssembly) for reading bill screenshots (§6.9). It is loaded only when the owner adds a bill. The engine and English data are served from the app's own origin, not a CDN, and cached by the service worker on first use rather than precached, so installing the app stays small.
 - **Vitest** for unit tests of the calculations, the expression parser, the category-delete rules and the import
 - No backend
 
@@ -285,6 +370,7 @@ The default category list, used by "Start with default categories" and as the im
 - The app is static files on free HTTPS hosting.
 - **No personal data is bundled into the hosted app.** The owner's figures enter only through the Excel import on the phone. This keeps a public repository or site free of the owner's spending and loan amounts.
 - The real workbook must **not** be committed to a public repo. Test fixtures should use a copy with changed numbers, or the repo should be private.
+- **Bill screenshots are personal**: they show the owner's name, Nexus card number and payment method. They are read on the phone and never uploaded. Real screenshots are never committed. Committed tests use a synthetic bill image drawn in the Keells layout with made-up items, plus text fixtures for the parser; the owner's real screenshots go in a git-ignored `bills/` folder for a local-only check (like the real workbook).
 - Hosting choice is in §12.
 
 ### 10.4 How it gets built and installed (outline)
@@ -311,3 +397,8 @@ The default category list, used by "Start with default categories" and as the im
 6. No income tracking; "saved" means budget minus spending.
 7. Personal figures are loaded via import, not bundled into the app (privacy).
 8. Hosting: **GitHub Pages from a public repo containing only code** (free and simple). If the owner wants the code private too, Cloudflare Pages or Netlify can host from a private repo for free.
+9. Bills are read **on the phone** (Tesseract), not by a cloud AI: private, offline and free, at the cost of speed and of supporting screenshots only. *(Owner confirmed this approach on 2026-12-03.)*
+10. A bill becomes **one expense per category**, not one per item, so the expense list stays short.
+11. A bill-wide discount (e.g. "25% off on Fresh") is spread over **all** items in proportion, because the bill doesn't say which items it covered. Item discounts go to their own item.
+12. Items the app can't categorise must be given a category before saving; they are never dropped into "Other" silently.
+13. Borderline items default as in §9.1 (coconut → Groceries; mushroom and onions → Vegetables; polythene bag → Other).
