@@ -81,8 +81,7 @@ export default function App() {
         />
       )}
 
-      <button type="button" className="fab" onClick={() => setSheet({})}>+ Add expense</button>
-      <TabBar tab={tab} onChange={(t) => { setTab(t); setShowExpenses(false); }} />
+      <TabBar tab={tab} onChange={(t) => { setTab(t); setShowExpenses(false); }} onAdd={() => setSheet({})} />
 
       {sheet && (
         <AddExpenseSheet

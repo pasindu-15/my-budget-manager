@@ -117,13 +117,15 @@ The Manage screen works on the **selected month**.
 
 ### 6.3 Adding & editing expenses (the core flow)
 
-- **FR-12** A large **+ Add expense** button is always within thumb reach on the main screens.
-- **FR-13** Tapping a category row on Home opens Add with **that category already chosen**.
-- **FR-14** The Add sheet has:
-  - a category picker (grid; most-used first)
-  - the amount
-  - a date (defaults to **today**, changeable)
-  - an optional note
+> **Amended 2026-12-03 (owner request):** adding is now two steps, category names are larger, and the Add button moved into the bottom bar so it never covers figures.
+
+- **FR-12** A large **+ Add** button sits in the centre of the bottom bar, so it is within thumb reach on every tab and never covers a figure.
+- **FR-13** Tapping a category row on Home opens Add with **that category already chosen**, so it goes straight to step 2.
+- **FR-14** Adding is two steps:
+  1. **Pick a category.** A sheet shows only the day-to-day categories as large tiles (name at 19pt or more, most-used first), each with what is left in it this month. Nothing else is on this sheet.
+  2. **Enter the amount.** Tapping a category opens a popup titled with that category's name. It holds the amount and keypad (FR-15), the date (defaults to **today**, changeable), an optional note and **Save**. A **Change** link goes back to step 1 without losing the amount.
+
+  Editing an existing expense opens step 2 directly.
 - **FR-15 Amount entry uses a custom on-screen keypad**: digits, `+`, `−`, `×`, backspace, and a live result. The iPhone's numeric keyboard has no `+` key, so the system keyboard can't support Excel-style sums. The typed expression is saved as `amountExpr`, and the result (a positive whole number) as `amount`. Invalid or zero results block saving.
 - **FR-16** After **Save**, the app returns to the previous screen and shows a confirmation with **Undo** for about 5 seconds.
 - **FR-17** An expense is saved to the month of its **date**. Changing the date to another month moves it there.
@@ -144,7 +146,7 @@ The Manage screen works on the **selected month**.
 ### 6.5 Summary
 
 - **FR-23** For the selected month, a table shows each category's limit, spent, left and progress bar (FR-21 colouring). It is followed by rows for Variable total, Fixed commitments, and **Overall**. This mirrors the Excel Summary sheet.
-- **FR-24 Result line:** **Saved X** (green) or **Overspent X** (red), where `X = total budget − (variable spent + fixed total)`. That equals variable limits − variable spent. For the current month it reads "Left so far". Once the month has ended it reads "Saved" or "Overspent".
+- **FR-24 Result line:** **Saved X** (green) or **Overspent X** (red), where `X = total budget − (variable spent + fixed total)`. That equals variable limits − variable spent. For the current (or a future) month it reads **Balance: X**, signed and coloured by sign. Once the month has ended it reads **Saved: X** or **Overspent: X**. *(Amended 2026-12-03: "Balance" replaces "Left so far".)*
 - **FR-25 Compared with last month:** the total change in spending (amount, and ▲ or ▼), plus the change for each category that exists in both months. If there is no previous month, this section is hidden.
 
 ### 6.6 Year view
@@ -221,29 +223,31 @@ That's 77 expenses imported, all dated 2026-11-01.
 
 ## 8. Screens & navigation
 
-The bottom tab bar has **Month · Summary · Year · Manage**. A ⋯ menu holds Import, Export, Backup and Restore.
+The bottom bar has **Month · Summary · + Add · Year · Manage**, with tab labels at 15pt. A ⋯ menu holds Import, Export, Backup and Restore.
 
 ```
- ┌ Month ──────────────────────────┐   ┌ Add expense ────────────────┐
- │ ‹  December 2026  ›             │   │ Groceries ▾      02 Dec ▾   │
- │ Budget left        212,400 🟢   │   │                             │
- │ ─────────────────────────────── │   │   1600+300+230              │
- │ Groceries ███████░░ 80%         │   │            = 2,130          │
- │            28,100 / 35,000      │   │  note (optional)            │
- │ Transport ██████████ 103% 🔴    │   │ ┌───┬───┬───┬───┐           │
- │            41,200 / 40,000      │   │ │ 7 │ 8 │ 9 │ ⌫ │           │
- │ ...                             │   │ │ 4 │ 5 │ 6 │ × │           │
- │ ▸ Fixed commitments  405,000    │   │ │ 1 │ 2 │ 3 │ − │           │
- │ [ View expenses ]               │   │ │ 0 │000│ + │ ✓ │           │
- │            ( + Add expense )    │   │ └───┴───┴───┴───┘  Save     │
- └─────────────────────────────────┘   └─────────────────────────────┘
+ ┌ Month ──────────────────────────┐   ┌ Add expense: step 1 ────────┐
+ │ ‹  December 2026  ›             │   │ Pick a category             │
+ │ Budget left        212,400 🟢   │   │ ┌────────────┐┌────────────┐│
+ │ ─────────────────────────────── │   │ │ Groceries  ││ Transport  ││
+ │ Groceries ███████░░ 80%         │   │ │ 6,900 left ││ 1,200 over ││
+ │            28,100 / 35,000      │   │ └────────────┘└────────────┘│
+ │ Transport ██████████ 103% 🔴    │   │ ...                         │
+ │            41,200 / 40,000      │   └─────────────────────────────┘
+ │ ...                             │   ┌ step 2: Groceries ─ Change ─┐
+ │ ▸ Fixed commitments  405,000    │   │            1600+300+230     │
+ │ [ View expenses ]               │   │                  = 2,130    │
+ │─────────────────────────────────│   │ [02 Dec]  [note (optional)] │
+ │ Month Summary (+Add) Year Manage│   │ 7 8 9 ⌫ / 4 5 6 × / ...     │
+ └─────────────────────────────────┘   │ [ Save ]                    │
+                                       └─────────────────────────────┘
 
  ┌ Summary – November 2026 ────────┐   ┌ Year 2026 ──────────────────┐
- │ Saved             27,318 🟢     │   │ Year total  Saved 27,318 🟢 │
+ │ Saved: 27,318 🟢                │   │ Year total  Saved 27,318 🟢 │
  │ vs October  ▼ 4,200 less spent  │   │ Jan   —                     │
  │ Category  Limit  Spent  Left    │   │ ...                         │
- │ Clothes   8,000 36,570 -28,570🔴│   │ Nov   Saved 27,318  🟢      │
- │ ...                             │   │ Dec   Left so far 212,400   │
+ │ Clothes   8,000 36,570 -28,570🔴│   │ Nov   Saved: 27,318  🟢     │
+ │ ...                             │   │ Dec   Balance: 212,400      │
  └─────────────────────────────────┘   └─────────────────────────────┘
 ```
 
@@ -271,6 +275,7 @@ The default category list, used by "Start with default categories" and as the im
 ### 10.2 iPhone PWA specifics
 - `manifest.webmanifest`: `display: standalone`, app name, theme colour, 180×180 `apple-touch-icon`, and the `apple-mobile-web-app-capable` meta tag.
 - Respect safe areas (`env(safe-area-inset-*)`) for the notch and home indicator. Use tap targets of at least 44pt.
+- **Fit (amended 2026-12-03):** every screen is designed for the **iPhone 16 Pro (402×874pt)** and still works at 375pt wide. Nothing scrolls sideways, no fixed control covers content, the Summary table keeps each figure on one line (long category names wrap instead), and step 2 of Add shows the amount, keypad and **Save** without scrolling.
 - Call `navigator.storage.persist()` on first launch and record the result.
 - Safari can clear website storage. Installing to the Home Screen reduces the risk, and FR-31 to FR-33 cover the rest.
 - The expression parser must be a small hand-written parser for `+ − ×` and digits. **No `eval`.**
