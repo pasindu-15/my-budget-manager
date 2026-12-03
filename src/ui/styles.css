@@ -217,12 +217,14 @@ button { cursor: pointer; }
 .day__head { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .expense { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
 .expense__body {
-  position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; background: var(--paper);
+  position: relative; z-index: 1; display: flex; align-items: flex-start; gap: 8px; background: var(--paper);
   padding: 10px 0; min-height: 52px; touch-action: pan-y; transition: transform 0.2s ease;
 }
-.expense__main { flex: 1; border: 0; background: transparent; text-align: left; padding: 0; min-height: 44px; }
-.expense__note { display: block; color: var(--muted); font-size: 14px; }
-.expense__expr { display: block; color: var(--muted); font-size: 12px; text-align: right; }
+.expense__main { display: flex; flex-direction: column; justify-content: flex-start; flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; padding: 0; min-height: 44px; }
+.expense__note { display: block; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+/* How the amount was worked out: its own line under the category, wrapping at operators */
+.expense__expr { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.expense__amount { flex: 0 0 auto; padding-top: 1px; white-space: nowrap; font-size: 18px; }
 .expense__swipe-delete {
   position: absolute; right: 0; top: 0; bottom: 0; width: 88px; border: 0; background: var(--over); color: #fff; font-weight: 700;
 }
