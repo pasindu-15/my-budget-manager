@@ -1,6 +1,7 @@
 node_modules
 dist
 *.xlsx
+!samples/*.xlsx
 .DS_Store
 .superpowers
 coverage

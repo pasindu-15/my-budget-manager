@@ -3,7 +3,7 @@ import { formatLKR } from '../../domain/format';
 import { monthIdOf, todayISO } from '../../domain/monthId';
 import type { MonthId } from '../../domain/types';
 
-/** "Balance: 212,400" while the month runs, then "Saved: 27,318" or "Overspent: 48,300". */
+/** "Balance: 118,600" while the month runs, then "Saved: 24,525" or "Overspent: 31,800". */
 export function resultText(monthId: MonthId, result: number): string {
   const label = resultLabel(monthId, result, monthIdOf(todayISO()));
   return `${label}: ${formatLKR(label === 'Balance' ? result : Math.abs(result))}`;

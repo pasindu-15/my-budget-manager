@@ -14,7 +14,7 @@ const renderManage = () => render(<ManageScreen monthId="2026-11" onChangeMonth=
 
 it('shows the budget totals', async () => {
   renderManage();
-  expect(await screen.findByText('Day-to-day 361,000 · Fixed 405,000 · Total 766,000')).toBeInTheDocument();
+  expect(await screen.findByText('Day-to-day 244,000 · Fixed 260,000 · Total 504,000')).toBeInTheDocument();
 });
 
 it('adds a category and rejects a duplicate', async () => {
@@ -23,7 +23,7 @@ it('adds a category and rejects a duplicate', async () => {
   await userEvent.type(screen.getByLabelText('Name'), 'Medical');
   await userEvent.type(screen.getByLabelText('Limit'), '5000');
   await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-  expect(await screen.findByText(/Total 771,000/)).toBeInTheDocument();
+  expect(await screen.findByText(/Total 509,000/)).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole('button', { name: 'Add day-to-day category' }));
   await userEvent.type(screen.getByLabelText('Name'), 'groceries');
@@ -37,7 +37,7 @@ it('deletes a commitment with an explanation', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
   expect(await screen.findByText('Remove "Lease" from November 2026 onwards? Past months keep it.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
-  expect(await screen.findByText(/Total 686,000/)).toBeInTheDocument();
+  expect(await screen.findByText(/Total 444,000/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Lease/ })).not.toBeInTheDocument();
 });
 

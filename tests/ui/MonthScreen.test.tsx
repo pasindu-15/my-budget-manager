@@ -13,7 +13,7 @@ beforeEach(async () => {
 it('shows budget left and opens Add with the tapped category', async () => {
   const onAdd = vi.fn();
   render(<MonthScreen monthId="2026-11" onAdd={onAdd} onShowExpenses={() => {}} />);
-  expect(await screen.findByText('27,318')).toBeInTheDocument();
+  expect(await screen.findByText('24,525')).toBeInTheDocument();
   expect(screen.getByText('Budget left')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Groceries/ }));
   expect(onAdd).toHaveBeenCalledWith(catId('Groceries'));
@@ -21,7 +21,7 @@ it('shows budget left and opens Add with the tapped category', async () => {
 
 it('shows fixed commitments as a collapsed total', async () => {
   render(<MonthScreen monthId="2026-11" onAdd={() => {}} onShowExpenses={() => {}} />);
-  expect(await screen.findByText('405,000')).toBeInTheDocument();
+  expect(await screen.findByText('260,000')).toBeInTheDocument();
   expect(screen.queryByText('Housing Loan')).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Fixed commitments/ }));
   expect(screen.getByText('Housing Loan')).toBeInTheDocument();

@@ -41,7 +41,7 @@ describe('setLimit', () => {
   it('changes only the selected month', async () => {
     await ensureMonth('2026-12');
     await setLimit('2026-12', catId('Groceries'), 40000);
-    expect((await db.monthLines.get(`2026-11:${catId('Groceries')}`))!.limit).toBe(35000);
+    expect((await db.monthLines.get(`2026-11:${catId('Groceries')}`))!.limit).toBe(30000);
     expect((await db.monthLines.get(`2026-12:${catId('Groceries')}`))!.limit).toBe(40000);
   });
   it('rejects negative or fractional limits', async () => {
@@ -65,7 +65,7 @@ describe('deleteCategory', () => {
     expect(await db.monthLines.get(`2026-12:${catId('Clothes')}`)).toBeUndefined();
     const nov = (await loadMonthView('2026-11'))!;
     const clothes = nov.variable.find((l) => l.name === 'Clothes')!;
-    expect(clothes.spent).toBe(36570);
+    expect(clothes.spent).toBe(21450);
     expect(clothes.limit).toBe(8000);
   });
   it('removes the category from already-created later months without its expenses', async () => {

@@ -111,9 +111,9 @@ Note: the spec's `Category.sortOrder` is dropped. Order lives only on `MonthLine
 
 - [ ] **Step 1: Write the failing tests.**
   - `monthId`: `prevMonthId('2026-01')==='2025-12'`; `nextMonthId('2026-12')==='2027-01'`; `monthLabel('2026-11')==='November 2026'`; `monthIdOf('2026-11-30')==='2026-11'`; `monthsOfYear(2026)` has length 12, first `'2026-01'`, last `'2026-12'`.
-  - `format`: `formatLKR(766000)==='766,000'`; `formatLKR(-28570)==='-28,570'`; `formatLKR(0)==='0'`.
+  - `format`: `formatLKR(504000)==='504,000'`; `formatLKR(-13450)==='-13,450'`; `formatLKR(0)==='0'`.
   - `expression`:
-    - `'1600+300+230'`→2130; `'46*30'`→1380; `'46×30'`→1380; `'=1640-380'`→1260 (leading `=` stripped; `−` and `-` both accepted); `'3742+8000+3600+1650+2000+5900'`→24892; `'2+3×4'`→14 (× binds tighter)
+    - `'1500+250+380'`→2130; `'45*20'`→900; `'45×20'`→900; `'=1500-240'`→1260 (leading `=` stripped; `−` and `-` both accepted); `'2500+7000+3600+1500+2000+5000'`→21600; `'2+3×4'`→14 (× binds tighter)
     - not ok: `''`, `'1600++300'`, `'1600+'`, `'+5'`, `'abc'`, `'1.5'`
     - `'5-10'` → `{ok:true, value:-5}`. The sign is checked by the caller.
 - [ ] **Step 2:** Run `npm test -- --run tests/domain`. Expected: FAIL (modules not found).
@@ -141,7 +141,7 @@ export function buildMonthView(monthId: MonthId, lines: MonthLine[],
 export interface Comparison { totalDelta: number;   // current.variableSpent - previous.variableSpent
   byCategory: { categoryId: string; name: string; delta: number }[] }   // only ids present in both
 export function compareMonths(current: MonthView, previous?: MonthView): Comparison | null
-export type ResultLabel = 'Left so far' | 'Saved' | 'Overspent';
+export type ResultLabel = 'Balance' | 'Saved' | 'Overspent';
 export function resultLabel(monthId: MonthId, result: number, todayMonth: MonthId): ResultLabel
 export function yearSummary(months: MonthId[], views: Map<MonthId, MonthView>):
   { rows: { monthId: MonthId; result: number | null }[]; total: number }
@@ -150,18 +150,18 @@ Rules from spec §7 and FR-21/24:
 - Fixed lines have `spent = limit` and `left = 0`.
 - `pct = Math.round(spent/limit*100)`. When `limit === 0`: `pct = null`, `over = spent > 0`, `fill = over ? 1 : 0`.
 - Otherwise `fill = Math.min(spent/limit, 1)` and `over = spent > limit`.
-- `resultLabel` returns `'Left so far'` when `monthId >= todayMonth`; otherwise `'Saved'` if `result >= 0`, else `'Overspent'`.
+- `resultLabel` returns `'Balance'` when `monthId >= todayMonth`; otherwise `'Saved'` if `result >= 0`, else `'Overspent'`.
 - `yearSummary.total` sums only the non-null results.
 - Lines are sorted by `sortOrder`.
 
 - [ ] **Step 1: Write the failing tests.** Build the §7 oracle in code: 14 variable lines and 3 fixed lines with the spec §9 limits, and one expense per category whose amount equals the oracle's Spent value. Assert:
-  - `variableLimit===361000`, `variableSpent===333682`, `fixedTotal===405000`, `totalBudget===766000`, `totalSpent===738682`, `result===27318`
-  - the Clothes line has `left===-28570`, `progress.pct===457`, `over===true`, `fill===1`
+  - `variableLimit===244000`, `variableSpent===219475`, `fixedTotal===260000`, `totalBudget===504000`, `totalSpent===479475`, `result===24525`
+  - the Clothes line has `left===-13450`, `progress.pct===268`, `over===true`, `fill===1`
   - the Rent line has `pct===100`, `over===false`
   - `progress(0,0)` → `{pct:null, over:false, fill:0}`; `progress(10,0).over===true`
-  - `compareMonths(nov, undefined)===null`. With an October view where Clothes spent 6,570 and everything else matches: `totalDelta===30000`, and the Clothes delta is `30000`.
-  - `resultLabel('2026-11', 27318, '2026-12')==='Saved'`; `resultLabel('2026-12', -5, '2026-12')==='Left so far'`
-  - `yearSummary` over 2026 with only Nov present: `total===27318`, and the Jan row has `result===null`
+  - `compareMonths(nov, undefined)===null`. With an October view where Clothes spent 6,450 and everything else matches: `totalDelta===15000`, and the Clothes delta is `15000`.
+  - `resultLabel('2026-11', 24525, '2026-12')==='Saved'`; `resultLabel('2026-12', -5, '2026-12')==='Balance'`
+  - `yearSummary` over 2026 with only Nov present: `total===24525`, and the Jan row has `result===null`
 - [ ] **Step 2:** Run `npm test -- --run tests/domain/calc.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement the signatures above in `src/domain/calc.ts`.
 - [ ] **Step 4:** Run the tests. Expected: PASS.
@@ -316,15 +316,15 @@ How parsing works (FR-29), matching the real file's layout:
   - Missing dates become `${monthId}-01`. A date outside `monthId` is set to the 1st, with a warning.
   - Set `meta.onboarded = true`.
 
-`makeNovemberWorkbook` builds, with ExcelJS, a workbook in exactly the real layout. It uses the §7 oracle limits and per-category spend split across at least 2 rows, with at least one formula cell (`{formula:'1600+300+230', result:2130}`) and the Credit Card name written with a trailing space.
+`makeNovemberWorkbook` builds, with ExcelJS, a workbook in exactly the real layout. It uses the §7 oracle limits and per-category spend split across at least 2 rows, with at least one formula cell (`{formula:'1500+250+380', result:2130}`) and the Credit Card name written with a trailing space.
 
 - [ ] **Step 1: Write the failing tests:**
-  - parse → 14 variable and 3 fixed entries; the name `'Credit Card installments'` is trimmed; the formula row has `amountExpr==='1600+300+230'` and amount 2130.
-  - import into `'2026-11'` → `loadMonthView` matches the §7 oracle (`variableSpent 333682`, `result 27318`), and every expense has `date==='2026-11-01'`.
+  - parse → 14 variable and 3 fixed entries; the name `'Credit Card installments'` is trimmed; the formula row has `amountExpr==='1500+250+380'` and amount 2130.
+  - import into `'2026-11'` → `loadMonthView` matches the §7 oracle (`variableSpent 219475`, `result 24525`), and every expense has `date==='2026-11-01'`.
   - Importing again without replace throws `MonthHasDataError`; with replace, the expense count is unchanged (no duplicates).
   - Review Focus 3: `extraExpense:{category:'Medical ', amount:500}` → a warning is returned, a Medical line with limit 0 exists, and spent is 500.
   - `monthIdFromFilename('Budget-2026-Nov.xlsx')==='2026-11'`; `monthIdFromFilename('foo.xlsx')===null`.
-  - An optional test reads `../../Budget-2026-Nov.xlsx` when it exists (`it.skipIf(!exists)`), asserts the §7 oracle and 77 expenses, and never prints the data.
+  - An optional test reads `../../Budget-2026-Nov.xlsx` when it exists (`it.skipIf(!exists)`), checks the import against that workbook's own Summary sheet (row 17), and never prints or stores the data.
 - [ ] **Step 2:** Run `npm test -- --run tests/io`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Load ExcelJS with `await import('exceljs')` so it stays out of the main bundle.
 - [ ] **Step 4:** Run the tests. Expected: PASS, including the real-file test on the owner's machine.
@@ -367,8 +367,8 @@ Rules:
 - **`shareOrDownload`:** if `navigator.canShare?.({files:[file]})`, use `navigator.share`, mapping `AbortError` to `'cancelled'`. Otherwise use a temporary `<a download>`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - Export the imported fixture month, read it back with ExcelJS: the sheet names are as above, the Summary Clothes row is `[ 'Clothes', 8000, 36570, -28570 ]`, and the expense formula cell is preserved.
-  - Round trip: `createBackup` → `restoreBackup(JSON.stringify(b))` on a reset DB → `loadMonthView('2026-11').result===27318`.
+  - Export the imported fixture month, read it back with ExcelJS: the sheet names are as above, the Summary Clothes row is `[ 'Clothes', 8000, 21450, -13450 ]`, and the expense formula cell is preserved.
+  - Round trip: `createBackup` → `restoreBackup(JSON.stringify(b))` on a reset DB → `loadMonthView('2026-11').result===24525`.
   - Review Focus 4: `restoreBackup('PK\u0003\u0004…')` throws `BackupFormatError`; `{...b, schemaVersion: 2}` throws `BackupVersionError`. In both cases the existing Nov data is still present.
   - `needsBackupReminder`: never backed up → true; backed up 10 days ago → false; 31 days ago but dismissed 2 days ago → false.
 - [ ] **Step 2:** Run `npm test -- --run tests/io`. Expected: FAIL.
@@ -399,8 +399,8 @@ What it shows:
 
 - [ ] **Step 1: Write the failing tests:**
   - `ProgressBar` with `progress(31200,35000)` → `data-over="false"`, the bar uses the green class, and the text shows `89%`.
-  - With `progress(36570,8000)` → red class and `457%`; the bar width style is `100%`.
-  - `MonthScreen` on the seeded fixture month shows `Budget left` `27,318`. Clicking the "Groceries" row calls `onAdd` with Groceries' id.
+  - With `progress(21450,8000)` → red class and `268%`; the bar width style is `100%`.
+  - `MonthScreen` on the seeded fixture month shows `Budget left` `24,525`. Clicking the "Groceries" row calls `onAdd` with Groceries' id.
 - [ ] **Step 2:** Run `npm test -- --run tests/ui`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Make it mobile-first: max-width 480px, centred, system font stack, safe-area padding on the tab bar and header.
 - [ ] **Step 4:** Run the tests. Expected: PASS. Run `npm run dev` and check at 390×844 in the Browser pane: rows are readable and the + button is reachable.
@@ -430,10 +430,10 @@ Behaviour:
 - The note is a plain text input. The system keyboard is never used for the amount: the amount display is not an `<input>`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - Typing `1600+300+230` via the keypad buttons shows `= 2,130`; Save stores an expense with `amount 2130` and `amountExpr '1600+300+230'`.
+  - Typing `1500+250+380` via the keypad buttons shows `= 2,130`; Save stores an expense with `amount 2130` and `amountExpr '1500+250+380'`.
   - Review Focus 5: for `1600++300`, a trailing `+`, `0` and `5−10`, Save is disabled each time and the matching error is shown.
   - Opened with `categoryId` set → that category is selected.
-  - Edit mode with `amountExpr '46*30'` → the display shows `46×30`.
+  - Edit mode with `amountExpr '45*20'` → the display shows `45×20`.
   - Clicking undo after save → the expense count goes back to the starting value.
 - [ ] **Step 2:** Run `npm test -- --run tests/ui/AddExpenseSheet.test.tsx`. Expected: FAIL.
 - [ ] **Step 3:** Implement the sheet as a bottom sheet (fixed, 90vh). The keypad buttons are at least 56px tall.
@@ -456,7 +456,7 @@ Behaviour (FR-18):
 
 - [ ] **Step 1: Write the failing tests:**
   - The fixture month shows one group `Sun 1 Nov`.
-  - Filtering "Clothes" shows only Clothes rows, and the total is `36,570`.
+  - Filtering "Clothes" shows only Clothes rows, and the total is `21,450`.
   - ⋯ → Delete removes the row; Undo brings it back.
 - [ ] **Step 2:** Run the tests. Expected: FAIL.
 - [ ] **Step 3:** Implement.
@@ -473,19 +473,19 @@ Behaviour (FR-18):
 
 Behaviour:
 - **Summary** (FR-23–25):
-  - The result banner reads `Saved 27,318` (green), `Overspent 48,300` (red, absolute value), or `Left so far 212,400`.
-  - The comparison line reads `vs October: ▲ 30,000 more spent` or `▼ … less spent`, and is hidden when there's no previous month.
+  - The result banner reads `Saved: 24,525` (green), `Overspent: 31,800` (red, absolute value), or `Balance: 118,600`.
+  - The comparison line reads `vs October: ▲ 15,000 more spent` or `▼ … less spent`, and is hidden when there's no previous month.
   - The table has a row per variable category (limit, spent, left, bar), plus Variable total, Fixed commitments and Overall rows.
   - Each category row shows a small `▲/▼ delta` when it has a comparison entry.
 - **Year** (FR-26–28):
   - The header shows the year with ‹ › and `Year total: Saved X` or `Overspent X`.
-  - There are 12 rows: `Nov  Saved 27,318`, months not yet created show `—`, and the current month uses the "Left so far" label.
+  - There are 12 rows: `Nov  Saved: 24,525`, months not yet created show `—`, and the current month uses the "Balance" label.
   - Tapping a created month calls `onOpenMonth`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - Summary for the fixture Nov with today in Dec → `Saved 27,318`, and the Clothes row shows `-28,570` in red.
-  - With an Oct month where Clothes spent 6,570 → the text `▲ 30,000 more spent`.
-  - Year 2026 with only Nov → 11 `—` rows, and `Year total: Saved 27,318`.
+  - Summary for the fixture Nov with today in Dec → `Saved: 24,525`, and the Clothes row shows `-13,450` in red.
+  - With an Oct month where Clothes spent 6,450 → the text `▲ 15,000 more spent`.
+  - Year 2026 with only Nov → 11 `—` rows, and `Year total: Saved 24,525`.
 - [ ] **Step 2:** Run the tests. Expected: FAIL.
 - [ ] **Step 3:** Implement. Views load with `useLiveQuery(() => loadMonthView(...))`; Summary and Year never create months.
 - [ ] **Step 4:** Run the tests. Expected: PASS.
@@ -505,14 +505,14 @@ Behaviour (FR-5–11):
 - The delete confirmation text depends on whether the category has expenses this month:
   - With expenses: `"<name>" has expenses in <Month>. It stays this month and is removed from <Next month> onwards. Past months keep it.`
   - Without: `Remove "<name>" from <Month> onwards? Past months keep it.`
-- The footer shows the totals `Day-to-day 361,000 · Fixed 405,000 · Total 766,000` (FR-11).
+- The footer shows the totals `Day-to-day 244,000 · Fixed 260,000 · Total 504,000` (FR-11).
 - Duplicate names show the inline error `A category with this name already exists.`
 
 - [ ] **Step 1: Write the failing tests:**
-  - The fixture month footer shows `Total 766,000`.
-  - Adding "Medical" with 5,000 makes the footer read `Total 771,000`.
+  - The fixture month footer shows `Total 504,000`.
+  - Adding "Medical" with 5,000 makes the footer read `Total 509,000`.
   - Adding "groceries" shows the duplicate error.
-  - Deleting Lease (no expenses) shows the "from November onwards" text; after confirming, Lease is gone and the footer drops by 80,000.
+  - Deleting Lease (no expenses) shows the "from November onwards" text; after confirming, Lease is gone and the footer drops by 60,000.
   - Renaming Amma to "Mother" updates the row.
 - [ ] **Step 2:** Run the tests. Expected: FAIL.
 - [ ] **Step 3:** Implement.
@@ -529,7 +529,7 @@ Behaviour (FR-5–11):
 
 Behaviour:
 - **FirstLaunch** (FR-34) is shown while `meta.onboarded === false`. It offers:
-  - **Import my Excel file**: `<input type="file" accept=".xlsx">`. The month is guessed from the filename, otherwise a month picker is shown. On success it shows `Imported 77 expenses into November 2026` plus any warnings.
+  - **Import my Excel file**: `<input type="file" accept=".xlsx">`. The month is guessed from the filename, otherwise a month picker is shown. On success it shows `Imported N expenses into November 2026` plus any warnings.
   - **Start with default categories**: calls `seedDefaults(currentMonth)`, then sets `onboarded`.
   - It also shows the line: `For the best experience, tap Share → Add to Home Screen in Safari.` (hidden when `matchMedia('(display-mode: standalone)')` matches).
 - **More** (the ⋯ button in the header) offers: Import Excel into this month (on `MonthHasDataError`, confirm `Replace all data in <Month>?`), Export this month (.xlsx), Back up now (on success, set `lastBackupAt = Date.now()`), and Restore from backup (confirm `This replaces ALL data in the app. Continue?`; errors show `This isn't a valid backup file.` or `This backup is from a newer version of the app.`).
@@ -574,7 +574,7 @@ Behaviour:
 - [ ] **Step 9 (owner, on iPhone):**
   1. Open the URL in Safari → Share → Add to Home Screen.
   2. Open the app from the Home Screen and import `Budget-2026-Nov.xlsx` from Files.
-  3. Check that Summary shows **Saved 27,318**.
+  3. Check that Summary matches the Excel file's Summary sheet.
   4. Add a test expense in airplane mode.
   5. Back up to iCloud Drive.
 

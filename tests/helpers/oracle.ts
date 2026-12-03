@@ -1,26 +1,26 @@
 import type { Category, Expense, MonthLine, MonthId } from '../../src/domain/types';
 
-/** November 2026 figures from the spec §7 acceptance oracle. */
+/** Made-up sample month (not the owner's real figures), matching the spec §7 oracle. */
 export const VARIABLE: [name: string, limit: number, spent: number][] = [
-  ['Utilities', 15000, 6100],
-  ['Fish/Meat/Eggs', 15000, 7435],
-  ['Groceries', 35000, 7625],
-  ['Vegetables', 7000, 5870],
-  ['Fruits', 6000, 7445],
-  ['Dairy Products', 6000, 7200],
-  ['Transport', 40000, 61900],
-  ['Outing', 30000, 19390],
-  ['Credit Card installments', 103000, 68500],
-  ['Clothes', 8000, 36570],
-  ['Donation/Gift', 3000, 10280],
-  ['Rent', 46000, 46000],
-  ['Amma', 30000, 32092],
-  ['Other', 17000, 17275],
+  ['Utilities', 12000, 5240],
+  ['Fish/Meat/Eggs', 10000, 6315],
+  ['Groceries', 30000, 8460],
+  ['Vegetables', 6000, 4730],
+  ['Fruits', 5000, 6120],
+  ['Dairy Products', 5000, 5380],
+  ['Transport', 25000, 31650],
+  ['Outing', 20000, 12870],
+  ['Credit Card installments', 50000, 41200],
+  ['Clothes', 8000, 21450],
+  ['Donation/Gift', 3000, 4160],
+  ['Rent', 40000, 40000],
+  ['Amma', 20000, 21310],
+  ['Other', 10000, 10590],
 ];
 export const FIXED: [name: string, limit: number][] = [
-  ['Personal Loan', 87000],
-  ['Lease', 80000],
-  ['Housing Loan', 238000],
+  ['Personal Loan', 50000],
+  ['Lease', 60000],
+  ['Housing Loan', 150000],
 ];
 
 export function oracleMonth(monthId: MonthId = '2026-11', spendOverride: Record<string, number> = {}) {

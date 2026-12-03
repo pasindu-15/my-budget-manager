@@ -24,7 +24,7 @@ it('writes Budget, Expenses and Summary sheets that read back correctly', async 
   const summary = wb.getWorksheet('Summary')!;
   const rows = summary.getSheetValues().filter(Boolean) as unknown[][];
   const clothes = rows.find((r) => r[1] === 'Clothes')!;
-  expect(clothes.slice(1, 5)).toEqual(['Clothes', 8000, 36570, -28570]);
+  expect(clothes.slice(1, 5)).toEqual(['Clothes', 8000, 21450, -13450]);
 
   const expenses = wb.getWorksheet('Expenses')!;
   let formula: unknown;
@@ -32,7 +32,7 @@ it('writes Budget, Expenses and Summary sheets that read back correctly', async 
     const v = row.getCell(3).value as { formula?: string } | number;
     if (typeof v === 'object' && v?.formula) formula = v.formula;
   });
-  expect(formula).toBe('1600+300+230');
+  expect(formula).toBe('1500+250+380');
 
   const budget = wb.getWorksheet('Budget')!;
   const labels: string[] = [];
