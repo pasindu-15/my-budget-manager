@@ -15,6 +15,17 @@ export function dayLabel(date: string): string {
   return `${DAYS[dt.getDay()]} ${d} ${MONTHS[m - 1]}`;
 }
 
+const OPS: Record<string, string> = { '+': '+', '-': '−', '−': '−', '*': '×', '×': '×' };
+
+/**
+ * "2500+7000*2" → "2,500 + 7,000 × 2". The space before each operator is non-breaking,
+ * so a long sum wraps after an operator and never splits a number.
+ */
+export function formatExpression(expr: string): string {
+  const tokens = expr.replace(/^=/, '').match(/\d+|[+\-−*×]/g) ?? [];
+  return tokens.map((t) => (t in OPS ? `\u00a0${OPS[t]} ` : formatLKR(Number(t)))).join('');
+}
+
 const SWIPE_REVEAL = 80;
 
 function Row({ e, onEdit, onDelete }: { e: ExpenseRow; onEdit(): void; onDelete(): void }) {
@@ -43,11 +54,9 @@ function Row({ e, onEdit, onDelete }: { e: ExpenseRow; onEdit(): void; onDelete(
         <button type="button" className="expense__main" onClick={() => (revealed ? setRevealed(false) : onEdit())}>
           <span className="row__name">{e.categoryName}</span>
           {e.note && <span className="expense__note">{e.note}</span>}
+          {e.amountExpr && <span className="expense__expr">{formatExpression(e.amountExpr)}</span>}
         </button>
-        <span>
-          <span className="amount">{formatLKR(e.amount)}</span>
-          {e.amountExpr && <span className="expense__expr">{e.amountExpr.replace(/\*/g, '×')}</span>}
-        </span>
+        <span className="expense__amount amount">{formatLKR(e.amount)}</span>
         <button type="button" className="link-btn" aria-label="Actions" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>⋯</button>
       </div>
       {menu && (
