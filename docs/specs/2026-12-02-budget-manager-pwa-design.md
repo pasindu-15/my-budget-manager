@@ -152,7 +152,7 @@ The Manage screen works on the **selected month**.
 ### 6.6 Year view
 
 - **FR-26** A year view lists the 12 months, each with its result (FR-24) in green or red. Months not yet created show "—".
-- **FR-27** It shows the **year total saved or overspent** (the sum of the months' results).
+- **FR-27** It shows the **year total saved or overspent** (the sum of the months' results) as the heading, reading just **Saved X** or **Overspent X** under the year. *(Amended 2026-12-03: no "Year total:" prefix.)*
 - **FR-28** Tapping a month opens that month.
 
 ### 6.7 Excel, backup & restore
@@ -243,7 +243,7 @@ The bottom bar has **Month · Summary · + Add · Year · Manage**, with tab lab
                                        └─────────────────────────────┘
 
  ┌ Summary – November 2026 ────────┐   ┌ Year 2026 ──────────────────┐
- │ Saved: 24,525 🟢                │   │ Year total  Saved 24,525 🟢 │
+ │ Saved: 24,525 🟢                │   │ Saved 24,525 🟢             │
  │ vs October  ▼ 4,200 less spent  │   │ Jan   —                     │
  │ Category  Limit  Spent  Left    │   │ ...                         │
  │ Clothes   8,000 21,450 -13,450🔴│   │ Nov   Saved: 24,525  🟢     │
