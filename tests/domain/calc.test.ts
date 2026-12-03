@@ -71,8 +71,11 @@ describe('resultLabel', () => {
   it('says Overspent for an ended month with a deficit', () => {
     expect(resultLabel('2026-11', -1, '2026-12')).toBe('Overspent');
   });
-  it('says Left so far for the current month', () => {
-    expect(resultLabel('2026-12', -5, '2026-12')).toBe('Left so far');
+  it('says Balance for the current month', () => {
+    expect(resultLabel('2026-12', -5, '2026-12')).toBe('Balance');
+  });
+  it('says Balance for a future month', () => {
+    expect(resultLabel('2027-01', 10, '2026-12')).toBe('Balance');
   });
 });
 

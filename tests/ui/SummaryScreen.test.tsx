@@ -14,7 +14,7 @@ afterEach(() => vi.useRealTimers());
 
 it('shows the month result and overspent categories in red', async () => {
   render(<SummaryScreen monthId="2026-11" onChangeMonth={() => {}} />);
-  expect(await screen.findByText('Saved 27,318')).toBeInTheDocument();
+  expect(await screen.findByText('Saved: 27,318')).toBeInTheDocument();
   const left = screen.getByTestId('left-Clothes');
   expect(left).toHaveTextContent('-28,570');
   expect(left).toHaveClass('neg');

@@ -76,10 +76,10 @@ export function compareMonths(current: MonthView, previous?: MonthView): Compari
   };
 }
 
-export type ResultLabel = 'Left so far' | 'Saved' | 'Overspent';
+export type ResultLabel = 'Balance' | 'Saved' | 'Overspent';
 
 export function resultLabel(monthId: MonthId, result: number, todayMonth: MonthId): ResultLabel {
-  if (monthId >= todayMonth) return 'Left so far';
+  if (monthId >= todayMonth) return 'Balance';
   return result >= 0 ? 'Saved' : 'Overspent';
 }
 
