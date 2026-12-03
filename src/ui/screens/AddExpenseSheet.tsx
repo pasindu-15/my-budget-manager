@@ -16,6 +16,8 @@ interface Props {
   expense?: Expense;
   onClose(): void;
   onSaved(undo: () => Promise<void>, message: string): void;
+  /** Screenshots of a bill to read instead (spec FR-35). */
+  onBill?(files: File[]): void;
 }
 
 type Step = 'pick' | 'amount';
@@ -34,7 +36,7 @@ const leftText = (l: LineView) => (l.left >= 0 ? `${formatLKR(l.left)} left` : `
  * Two steps: pick a category from large tiles, then a popup for the amount.
  * Coming from a category row, or editing, starts at the amount.
  */
-export function AddExpenseSheet({ monthId, categoryId, expense, onClose, onSaved }: Props) {
+export function AddExpenseSheet({ monthId, categoryId, expense, onClose, onSaved, onBill }: Props) {
   const view = useMonthView(expense?.monthId ?? monthId);
   const usage = useLiveQuery(categoryUsage, []);
   const [selected, setSelected] = useState(expense?.categoryId ?? categoryId);
@@ -98,6 +100,15 @@ export function AddExpenseSheet({ monthId, categoryId, expense, onClose, onSaved
             <h2 className="sheet__title" id="pick-title">Pick a category</h2>
             <button type="button" className="link-btn" onClick={onClose}>Close</button>
           </div>
+          {onBill && (
+            <label className="btn btn--block bill-entry">
+              Add from a bill
+              <input
+                className="visually-hidden" type="file" accept="image/*" multiple
+                onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) onBill(files); }}
+              />
+            </label>
+          )}
           <div className="tiles">
             {categories.map((c) => (
               <button

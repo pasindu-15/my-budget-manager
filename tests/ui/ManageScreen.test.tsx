@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it } from 'vitest';
-import { resetDb } from '../../src/db/db';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { db, resetDb } from '../../src/db/db';
 import { ManageScreen } from '../../src/ui/screens/ManageScreen';
-import { seedOracle } from '../helpers/seed';
+import { catId, seedOracle } from '../helpers/seed';
 
 beforeEach(async () => {
   await resetDb();
@@ -49,4 +49,13 @@ it('renames a category', async () => {
   await userEvent.type(name, 'Mother');
   await userEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByRole('button', { name: /Mother/ })).toBeInTheDocument();
+});
+
+it('lists learned bill item rules and can forget one', async () => {
+  await db.itemRules.put({ id: 'code:912005', categoryId: catId('Vegetables'), label: 'COCONUT', updatedAt: 1 });
+  renderManage();
+  expect(await screen.findByText('COCONUT')).toBeInTheDocument();
+  expect(screen.getByText('→ Vegetables')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Forget COCONUT' }));
+  await vi.waitFor(async () => expect(await db.itemRules.count()).toBe(0));
 });

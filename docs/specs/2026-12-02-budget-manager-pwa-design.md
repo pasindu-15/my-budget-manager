@@ -95,7 +95,7 @@ Expense
 
 ItemRule          — a learned "this bill item goes to this category" (FR-41)
   id ('code:935008' or 'name:chicken full breast skinless'),
-  categoryId, updatedAt
+  categoryId, label (the item as read, shown in Manage), updatedAt
 
 Meta
   schemaVersion, lastBackupAt?, persistedStorageGranted
@@ -218,14 +218,14 @@ The owner shops at Keells and receives an e-bill by email. Instead of adding eac
   - the discounts;
   - the bill date, which can be changed;
   - the total each category will receive after discounts;
-  - a **totals check**: "Items add up to the bill total ✓", or "Items add up to 1,510.00 but the bill says 1,910.00: check the highlighted rows or add a missing item." Saving with a mismatch needs one extra confirmation.
+  - a **totals check**: "Items add up to the bill total ✓", or "Items add up to 1,510.00 but the bill says 1,910.00. Check the amounts or add a missing item." Saving with a mismatch needs one extra confirmation.
 - **FR-40 Saving.**
   - One expense is saved **per category**, dated with the bill date, so it lands in that month (FR-17).
   - Amounts are split as in §7.1, so they add up to what was actually paid (Total Net).
   - Each note lists that category's items, e.g. "Keells 14 Nov: Chicken, Fish" (after about 120 characters: "+ 3 more").
   - Each expense gets the bill's `billRef`.
   - One toast reads "Saved 5 expenses from your Keells bill". Its **Undo** removes all of them.
-- **FR-41 Learning.** When the owner changes an item's category on the review screen and saves, the app remembers it: by product code when one was read, otherwise by the normalised description. The next bill uses that choice. **Manage** lists the learned rules and lets the owner delete one. Rules are included in backup and restore.
+- **FR-41 Learning.** When the owner changes an item's category on the review screen and saves, the app remembers it: by product code when one was read, otherwise by the normalised description. The next bill uses that choice. **Manage** lists the learned rules under **Bill item rules** (item → category) and lets the owner **Forget** one. Rules are included in backup and restore.
 - **FR-42 Same bill twice.** If an expense already carries this bill's `billRef`, the review screen warns "This bill was already added on 14 Nov" and offers **Add anyway** or **Cancel**.
 - **FR-43 When reading fails.** If no item lines are found, the app says "Couldn't read the items in this image. Try a sharper screenshot of the whole bill." and offers to add the expense by hand. A partial read is caught by the totals check (FR-39).
 

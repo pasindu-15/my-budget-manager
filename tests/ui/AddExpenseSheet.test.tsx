@@ -105,3 +105,13 @@ describe('AddExpenseSheet', () => {
     expect(onSaved.mock.calls[0][1]).toBe('Saved 250 to Fruits');
   });
 });
+
+describe('Add from a bill', () => {
+  it('passes the chosen screenshots on', async () => {
+    const onBill = vi.fn();
+    render(<AddExpenseSheet monthId="2026-11" onClose={() => {}} onSaved={() => {}} onBill={onBill} />);
+    const png = new File(['x'], 'bill.png', { type: 'image/png' });
+    await userEvent.upload(await screen.findByLabelText('Add from a bill'), png);
+    expect(onBill).toHaveBeenCalledWith([png]);
+  });
+});
